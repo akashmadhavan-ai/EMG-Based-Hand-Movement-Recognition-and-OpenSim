@@ -1,0 +1,18 @@
+movement_id,official_gesture_name,gesture_category,dataset,exercise_taxonomy,source,verification_status
+1,Thumb up,Finger,NinaPro DB2,Exercise B,Official NinaPro DB2 movement diagram,Verified against official diagram
+2,"Extension of index and middle fingers, flexion of others",Finger,NinaPro DB2,Exercise B,Official NinaPro DB2 movement diagram,Verified against official diagram
+3,"Flexion of ring and little fingers, extension of others",Finger,NinaPro DB2,Exercise B,Official NinaPro DB2 movement diagram,Verified against official diagram
+4,Thumb opposing base of little finger,Finger,NinaPro DB2,Exercise B,Official NinaPro DB2 movement diagram,Verified against official diagram
+5,Abduction of all fingers,Finger,NinaPro DB2,Exercise B,Official NinaPro DB2 movement diagram,Verified against official diagram
+6,Fingers flexed together in fist,Finger,NinaPro DB2,Exercise B,Official NinaPro DB2 movement diagram,Verified against official diagram
+7,Pointing index,Finger,NinaPro DB2,Exercise B,Official NinaPro DB2 movement diagram,Verified against official diagram
+8,Adduction of extended fingers,Finger,NinaPro DB2,Exercise B,Official NinaPro DB2 movement diagram,Verified against official diagram
+9,Wrist supination (axis: middle finger),Wrist rotation,NinaPro DB2,Exercise B,Official NinaPro DB2 movement diagram,Verified against official diagram
+10,Wrist pronation (axis: middle finger),Wrist rotation,NinaPro DB2,Exercise B,Official NinaPro DB2 movement diagram,Verified against official diagram
+11,Wrist supination (axis: little finger),Wrist rotation,NinaPro DB2,Exercise B,Official NinaPro DB2 movement diagram,Verified against official diagram
+12,Wrist pronation (axis: little finger),Wrist rotation,NinaPro DB2,Exercise B,Official NinaPro DB2 movement diagram,Verified against official diagram
+13,Wrist flexion,Wrist,NinaPro DB2,Exercise B,Official NinaPro DB2 movement diagram,Verified against official diagram
+14,Wrist extension,Wrist,NinaPro DB2,Exercise B,Official NinaPro DB2 movement diagram,Verified against official diagram
+15,Wrist radial deviation,Wrist,NinaPro DB2,Exercise B,Official NinaPro DB2 movement diagram,Verified against official diagram
+16,Wrist ulnar deviation,Wrist,NinaPro DB2,Exercise B,Official NinaPro DB2 movement diagram,Verified against official diagram
+17,Wrist extension with closed hand,Combined,NinaPro DB2,Exercise B,Official NinaPro DB2 movement diagram,Verified against official diagram

@@ -1,0 +1,6 @@
+subject,total_trials,expected_trials,missing_pairs,unexpected_pairs,duplicate_pairs,movement_inconsistencies,repetition_inconsistencies,mean_duration_seconds,std_duration_seconds,min_duration_seconds,max_duration_seconds,validation_status
+S1,102,102,0,0,0,0,0,3.6457009803921565,1.1871751119239267,1.953,7.1105,PASS
+S2,102,102,0,0,0,0,0,4.402549019607843,1.1775878396731592,1.963,6.5145,PASS
+S3,102,102,0,0,0,0,0,4.200436274509804,1.765677410791189,1.964,6.7975,PASS
+S4,102,102,0,0,0,0,0,5.606191176470588,1.376750251541006,1.965,6.7965,PASS
+S5,102,102,0,0,0,0,0,3.5580441176470585,1.7063849588986637,1.663,6.787,PASS

@@ -1,0 +1,6 @@
+fold,training_subjects,test_subject,training_trials,testing_trials,total_trials
+1,"S2,S3,S4,S5",S1,408,102,510
+2,"S1,S3,S4,S5",S2,408,102,510
+3,"S1,S2,S4,S5",S3,408,102,510
+4,"S1,S2,S3,S5",S4,408,102,510
+5,"S1,S2,S3,S4",S5,408,102,510

@@ -1,0 +1,49 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyd
+
+# Virtual environments
+.venv/
+venv/
+venv311/
+.env
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Raw datasets
+datasets/raw/*
+datasets/processed/*.npy
+datasets/processed/*.mat
+datasets/processed/*.zip
+
+# Large data files
+*.zip
+*.7z
+*.h5
+*.hdf5
+*.npy
+*.npz
+
+# Generated models
+*.pkl
+*.joblib
+*.pt
+*.pth
+*.onnx
+
+# Temporary files
+*.tmp
+*.log
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+Thumbs.db
+.DS_Store
+
+# Local configuration
+config.local.*
