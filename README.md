@@ -8,7 +8,7 @@
 
 ## 1. Project Overview
 
-This research project focuses on the analysis of surface Electromyography (sEMG) signals, hand movement recognition using machine learning, and exploratory musculoskeletal analysis using OpenSim.
+This research project focuses on analysing surface Electromyography (sEMG) signals, recognizing hand movements using machine learning, and exploring musculoskeletal mechanics using OpenSim.
 
 The NinaPro DB2 dataset is used as the primary source of EMG recordings. The project investigates signal processing, feature extraction, statistical patterns across subjects, and the performance of machine learning models under subject-independent evaluation.
 
@@ -24,7 +24,7 @@ The EMG classification and OpenSim experiments are currently separate research c
 - Study hand movement patterns using statistical analysis.
 - Develop machine learning models for hand movement classification.
 - Evaluate subject-independent model performance.
-- Investigate the limitations of cross-subject movement recognition.
+- Investigate limitations of cross-subject movement recognition.
 - Explore musculoskeletal mechanics using OpenSim.
 - Investigate potential future integration between EMG analysis and musculoskeletal simulation.
 
@@ -32,18 +32,18 @@ The EMG classification and OpenSim experiments are currently separate research c
 
 **Dataset:** NinaPro DB2
 
-**Dataset source:** https://ninapro.hevs.ch/instructions/DB2.html
+**Official dataset documentation:** https://ninapro.hevs.ch/instructions/DB2.html
 
 ### Current experimental subset
 
-| Parameter                | Current configuration |
-| ------------------------ | --------------------: |
-| Subjects                 |                     5 |
-| EMG channels             |                    12 |
-| Movement labels          |                    17 |
-| Repetitions per movement |                     6 |
-| Sampling frequency       |               2000 Hz |
-| Total trials             |                   510 |
+| Parameter                | Configuration |
+| ------------------------ | ------------: |
+| Subjects                 |             5 |
+| EMG channels             |            12 |
+| Movement labels          |            17 |
+| Repetitions per movement |             6 |
+| Sampling frequency       |       2000 Hz |
+| Total trials             |           510 |
 
 The current experiments use a subset of five subjects from NinaPro DB2.
 
@@ -52,8 +52,6 @@ The full NinaPro DB2 dataset contains additional subjects and movement recording
 Original dataset redistribution and publication of derived data are subject to the dataset's applicable terms.
 
 ## 4. Research Methodology
-
-The project follows the research workflow below.
 
 ### 4.1 EMG Data Inspection
 
@@ -121,29 +119,29 @@ Investigated parameters:
 
 ## 5. Technologies and Tools
 
-| Technology     | Application                            |
-| -------------- | -------------------------------------- |
-| Python         | Research implementation                |
-| NumPy          | Numerical computation                  |
-| Pandas         | Dataset processing                     |
-| SciPy          | Signal processing                      |
-| Scikit-learn   | Machine learning                       |
-| Matplotlib     | Data visualization                     |
-| Statsmodels    | Statistical analysis                   |
-| OpenSim 4.6    | Musculoskeletal simulation             |
-| Git and GitHub | Version control and project management |
+| Technology     | Application                |
+| -------------- | -------------------------- |
+| Python         | Research implementation    |
+| NumPy          | Numerical computation      |
+| Pandas         | Dataset processing         |
+| SciPy          | Signal processing          |
+| Scikit-learn   | Machine learning           |
+| Matplotlib     | Data visualization         |
+| Statsmodels    | Statistical analysis       |
+| OpenSim 4.6    | Musculoskeletal simulation |
+| Git and GitHub | Version control            |
 
-Planned technologies:
+### Planned Technologies
 
 - PyTorch
 - React
 - FastAPI
 
-These planned technologies are not represented as completed project implementations.
+These planned technologies are not represented as completed implementations.
 
 ## 6. Machine Learning Models
 
-### Implemented baseline models
+### Implemented Baseline Models
 
 1. Dummy Classifier
 2. Logistic Regression
@@ -151,7 +149,7 @@ These planned technologies are not represented as completed project implementati
 4. Support Vector Machine (SVM with RBF kernel)
 5. Random Forest
 
-### Feature configurations
+### Feature Configurations
 
 | Feature configuration | Number of features |
 | --------------------- | -----------------: |
@@ -159,7 +157,7 @@ These planned technologies are not represented as completed project implementati
 | MAV only              |                 12 |
 | RMS + MAV             |                 24 |
 
-### Planned models
+### Planned Models
 
 - Convolutional Neural Networks (CNN)
 - Long Short-Term Memory (LSTM)
@@ -175,7 +173,7 @@ These models are planned research extensions and have not yet been validated in 
 
 The baseline classification experiments use Leave-One-Subject-Out Cross-Validation (LOSO).
 
-### Experimental configuration
+### Experimental Configuration
 
 | Parameter                | Value |
 | ------------------------ | ----: |
@@ -189,7 +187,7 @@ The baseline classification experiments use Leave-One-Subject-Out Cross-Validati
 
 Each fold uses four subjects for training and holds out the remaining subject for testing.
 
-### Current baseline results
+### Current Baseline Results
 
 | Feature set | Model         | Mean Accuracy | Mean Macro-F1 |
 | ----------- | ------------- | ------------: | ------------: |
@@ -197,7 +195,7 @@ Each fold uses four subjects for training and holds out the remaining subject fo
 | MAV only    | Random Forest |        27.45% |        21.32% |
 | RMS + MAV   | Random Forest |        28.63% |        21.13% |
 
-### Best observed results
+### Best Observed Results
 
 - **Best mean accuracy:** 28.63% — Random Forest with RMS + MAV.
 - **Best mean macro-F1:** 21.32% — Random Forest with MAV only.
@@ -212,7 +210,7 @@ OpenSim 4.6 is used for exploratory musculoskeletal analysis.
 
 **Model:** Arm26
 
-### Investigated components
+### Investigated Components
 
 - Muscle length analysis.
 - Muscle moment arm analysis.
@@ -220,7 +218,7 @@ OpenSim 4.6 is used for exploratory musculoskeletal analysis.
 - Muscle force estimation.
 - Elbow joint torque estimation.
 
-### Muscles investigated
+### Muscles Investigated
 
 - Biceps Brachii Long Head (BIClong)
 - Biceps Brachii Short Head (BICshort)
@@ -229,7 +227,7 @@ OpenSim 4.6 is used for exploratory musculoskeletal analysis.
 - Triceps Brachii Medial Head (TRImed)
 - Brachialis (BRA)
 
-### Simulation configuration
+### Simulation Configuration
 
 The exploratory experiments investigate elbow flexion angles:
 
@@ -269,7 +267,7 @@ The simulation results are model-based estimates and should not be interpreted a
 The current project has the following limitations:
 
 1. The experiments currently use only five subjects.
-2. The movement label mapping requires continued verification against the official dataset documentation.
+2. The movement label mapping requires continued verification against official dataset documentation.
 3. Cross-subject classification performance is limited.
 4. Subject-specific signal variations may affect model generalization.
 5. Advanced deep-learning architectures have not yet been implemented and validated.
@@ -297,11 +295,11 @@ The planned research activities include:
 
 ### Educational Background
 
-- **B.Tech – Artificial Intelligence and Data Science (AI & DS)**  
-  Suguna College of Engineering
+**B.Tech – Artificial Intelligence and Data Science (AI & DS)**  
+Suguna College of Engineering
 
-- **Diploma – Computer Science Engineering**  
-  Suguna Polytechnic College
+**Diploma – Computer Engineering**  
+Suguna Polytechnic College
 
 ### Research Interests
 
