@@ -1,0 +1,334 @@
+{
+  "project": "MyoAudit (EMG -> TinyMyo Hybrid -> OpenSim 4.6 Arm26)",
+  "generated_utc": "2026-12-23T11:48:20.007014+00:00",
+  "git_commit": "eab5d75",
+  "environment": {
+    "os": "Windows-11-10.0.26300-SP0",
+    "python_phase2_active": "3.14.6",
+    "python_phase3_opensim": "3.11 (OpenSim 4.6 in .venv_opensim)"
+  },
+  "dataset": {
+    "source": "NinaPro DB2 (S1-S5, Exercise E1)",
+    "sampling_rate_hz": 2000,
+    "filter": "4th-order Butterworth 20-450 Hz bandpass",
+    "window_ms": 400,
+    "step_ms": 50,
+    "channels": 12,
+    "classes": 17
+  },
+  "protocol_audit": {
+    "validation_scheme": "5-fold Leave-One-Subject-Out (LOSO)",
+    "leakage_guard": "Per-subject z-score normalization; strict subject-level fold splits",
+    "rf_baseline_trial_acc_pct": 28.63,
+    "tinymyo_hybrid_mean_trial_acc_pct": 37.84,
+    "tinymyo_hybrid_pooled_trial_acc_pct": 37.65,
+    "tinymyo_hybrid_macro_f1_pct": 34.08,
+    "gain_over_rf_pp": 9.21,
+    "top_3_movements_by_f1": [
+      {
+        "movement": "M13",
+        "f1_pct": 77.55
+      },
+      {
+        "movement": "M14",
+        "f1_pct": 77.14
+      },
+      {
+        "movement": "M17",
+        "f1_pct": 64.15
+      }
+    ]
+  },
+  "edge_quantization_benchmark": [
+    {
+      "variant": "TinyMyo Hybrid (FP32)",
+      "params": 94337,
+      "size_mb": 0.376,
+      "cpu_latency_ms": 0.886,
+      "compression_ratio": 1.0
+    },
+    {
+      "variant": "TinyMyo Hybrid (INT8 Dynamic)",
+      "params": 94337,
+      "size_mb": 0.28,
+      "cpu_latency_ms": 1.705,
+      "compression_ratio": 1.34
+    }
+  ],
+  "opensim_biomechanics": {
+    "model": "Arm26 (models/arm26.osim)",
+    "elbow_range_deg": [
+      0.0,
+      145.0
+    ],
+    "integrator_accuracy": 1e-05,
+    "simulated_movements": [
+      "M1",
+      "M13",
+      "M14",
+      "M17"
+    ]
+  },
+  "tracked_artifacts": {
+    "results/CSV/all_movements_consistency_summary.csv": {
+      "bytes": 31948,
+      "sha256_16": "be684417d5b3e527"
+    },
+    "results/CSV/all_movements_trial_features.csv": {
+      "bytes": 128048,
+      "sha256_16": "027e7dab18424989"
+    },
+    "results/CSV/arm26_emg_S1_M1_T1.csv": {
+      "bytes": 7115,
+      "sha256_16": "ba611ed2495b7c61"
+    },
+    "results/CSV/arm26_top3_movements_sim.csv": {
+      "bytes": 22418,
+      "sha256_16": "f4ed7f4aad9cf206"
+    },
+    "results/CSV/cross_subject_emg_statistics.csv": {
+      "bytes": 27447,
+      "sha256_16": "10aa82811ab363c0"
+    },
+    "results/CSV/cross_subject_individual_mav_matrix.csv": {
+      "bytes": 23980,
+      "sha256_16": "d9623461eb0f9704"
+    },
+    "results/CSV/cross_subject_individual_rms_matrix.csv": {
+      "bytes": 23989,
+      "sha256_16": "5604c12e0be872f5"
+    },
+    "results/CSV/cross_subject_overall_summary.csv": {
+      "bytes": 277,
+      "sha256_16": "ac2325c9ede4bddb"
+    },
+    "results/CSV/emg_12channel_refined_summary.csv": {
+      "bytes": 19880,
+      "sha256_16": "a38c1a934eda019d"
+    },
+    "results/CSV/emg_12channel_refined_trial_features.csv": {
+      "bytes": 96611,
+      "sha256_16": "2c1f7183b74c3d18"
+    },
+    "results/CSV/emg_12channel_summary.csv": {
+      "bytes": 19884,
+      "sha256_16": "326b5722d48f9313"
+    },
+    "results/CSV/emg_12channel_trial_features.csv": {
+      "bytes": 71618,
+      "sha256_16": "3a75f15a0e684317"
+    },
+    "results/CSV/emg_features_by_stimulus.csv": {
+      "bytes": 1160,
+      "sha256_16": "e623ddd3f4dca577"
+    },
+    "results/CSV/emg_movement_summary.csv": {
+      "bytes": 1679,
+      "sha256_16": "d3de3d95b2e9c1d1"
+    },
+    "results/CSV/emg_trial_features.csv": {
+      "bytes": 6446,
+      "sha256_16": "522370a4dd0e3b69"
+    },
+    "results/CSV/hudgins_benchmark_loso_metrics.csv": {
+      "bytes": 419,
+      "sha256_16": "b4cb2d74fafb250f"
+    },
+    "results/CSV/movement6_normalized_curve_statistics.csv": {
+      "bytes": 13484,
+      "sha256_16": "52b266ad8aa83e05"
+    },
+    "results/CSV/movement6_repetition_metrics.csv": {
+      "bytes": 1540,
+      "sha256_16": "da3aca86a91baef1"
+    },
+    "results/CSV/movement6_signal_consistency_summary.csv": {
+      "bytes": 343,
+      "sha256_16": "53ef16210f577416"
+    },
+    "results/CSV/movement_friedman_summary.csv": {
+      "bytes": 245,
+      "sha256_16": "595925c269bbafad"
+    },
+    "results/CSV/movement_friedman_test_results.csv": {
+      "bytes": 2667,
+      "sha256_16": "177c41d405d6fdf6"
+    },
+    "results/CSV/movement_mean_rankings.csv": {
+      "bytes": 16901,
+      "sha256_16": "3a943b6477470c5e"
+    },
+    "results/CSV/movement_ranking_consistency_summary.csv": {
+      "bytes": 373,
+      "sha256_16": "629d448dbbdf6a7a"
+    },
+    "results/CSV/movement_rms_mav_rank_agreement.csv": {
+      "bytes": 2805,
+      "sha256_16": "44f7a3074b8cf9f3"
+    },
+    "results/CSV/movement_subject_rankings.csv": {
+      "bytes": 80701,
+      "sha256_16": "7dde74c2febd3ed7"
+    },
+    "results/CSV/movement_subject_spearman_correlations.csv": {
+      "bytes": 12703,
+      "sha256_16": "e0cddc3cce67f933"
+    },
+    "results/CSV/multisubject_dataset_inspection.csv": {
+      "bytes": 648,
+      "sha256_16": "a5804e45359a9264"
+    },
+    "results/CSV/multisubject_emg_feature_summary.csv": {
+      "bytes": 139942,
+      "sha256_16": "df44287a838ac21a"
+    },
+    "results/CSV/multisubject_emg_normalized_features.csv": {
+      "bytes": 1495918,
+      "sha256_16": "cd7a98c387fe02d4"
+    },
+    "results/CSV/multisubject_emg_trial_features.csv": {
+      "bytes": 469563,
+      "sha256_16": "cfa896a72bc3af82"
+    },
+    "results/CSV/multisubject_filtering_validation.csv": {
+      "bytes": 732,
+      "sha256_16": "e7f4dc02a7d39426"
+    },
+    "results/CSV/multisubject_rest_baselines.csv": {
+      "bytes": 3555,
+      "sha256_16": "6607ca724e9ced3c"
+    },
+    "results/CSV/multisubject_trial_boundaries.csv": {
+      "bytes": 24643,
+      "sha256_16": "93aad30bdbe6b3bc"
+    },
+    "results/CSV/multisubject_trial_boundary_validation.csv": {
+      "bytes": 624,
+      "sha256_16": "1b67c15fa3d4724d"
+    },
+    "results/CSV/muscle_activation_results.csv": {
+      "bytes": 2126,
+      "sha256_16": "f5d94c9fee4615e6"
+    },
+    "results/CSV/muscle_force_torque.csv": {
+      "bytes": 1586,
+      "sha256_16": "78f274ea767c1bcf"
+    },
+    "results/CSV/muscle_force_torque_equilibrated.csv": {
+      "bytes": 1891,
+      "sha256_16": "063636936496947b"
+    },
+    "results/CSV/muscle_lengths.csv": {
+      "bytes": 603,
+      "sha256_16": "cfbb17d03ba05433"
+    },
+    "results/CSV/muscle_moment_arms.csv": {
+      "bytes": 1266,
+      "sha256_16": "fd763501cdb873ae"
+    },
+    "results/CSV/normalized_emg_cross_subject_statistics.csv": {
+      "bytes": 66005,
+      "sha256_16": "ed2ea070e2eea1f1"
+    },
+    "results/CSV/normalized_emg_subject_correlations.csv": {
+      "bytes": 1496,
+      "sha256_16": "f906296e89bdadc2"
+    },
+    "results/CSV/normalized_emg_subject_movement_summary.csv": {
+      "bytes": 173008,
+      "sha256_16": "ea127687ce662a4d"
+    },
+    "results/CSV/normalized_emg_variability_comparison.csv": {
+      "bytes": 299,
+      "sha256_16": "be449d6eb9b1cf77"
+    },
+    "results/CSV/original_vs_refined_feature_comparison.csv": {
+      "bytes": 47057,
+      "sha256_16": "abc2ad6bd8b51007"
+    },
+    "results/CSV/refined_repetition_consistency.csv": {
+      "bytes": 31245,
+      "sha256_16": "0822869ddddae11f"
+    },
+    "results/CSV/refined_trial_boundaries.csv": {
+      "bytes": 5589,
+      "sha256_16": "f892db990766df36"
+    },
+    "results/CSV/RMS_minmax_subject_correlation.csv": {
+      "bytes": 448,
+      "sha256_16": "32492efeaf0679a1"
+    },
+    "results/CSV/RMS_rest_ratio_subject_correlation.csv": {
+      "bytes": 448,
+      "sha256_16": "d37fccf4950d5195"
+    },
+    "results/CSV/RMS_subject_correlation.csv": {
+      "bytes": 448,
+      "sha256_16": "a39c41cde0e951c5"
+    },
+    "results/CSV/RMS_zscore_subject_correlation.csv": {
+      "bytes": 442,
+      "sha256_16": "ab838349b14d5475"
+    },
+    "results/CSV/statistical_subject_descriptive_summary.csv": {
+      "bytes": 508,
+      "sha256_16": "8b7a2af11a257695"
+    },
+    "results/CSV/subject_movement_profile_summary.csv": {
+      "bytes": 669,
+      "sha256_16": "f926805202610b2e"
+    },
+    "results/CSV/subject_wise_movement_profiles.csv": {
+      "bytes": 107882,
+      "sha256_16": "7e4e80c5c2f4ef3e"
+    },
+    "results/CSV/tinymyo_edge_benchmark.csv": {
+      "bytes": 155,
+      "sha256_16": "aae3692aa9022135"
+    },
+    "results/CSV/tinymyo_hudgins_aug_loso_fold_metrics.csv": {
+      "bytes": 169,
+      "sha256_16": "85a348266446cdd5"
+    },
+    "results/CSV/tinymyo_hybrid_loso_fold_metrics.csv": {
+      "bytes": 171,
+      "sha256_16": "0b23fff672823201"
+    },
+    "results/CSV/tinymyo_loso_fold_metrics.csv": {
+      "bytes": 171,
+      "sha256_16": "6392f10da0bc0825"
+    },
+    "results/CSV/tinymyo_mae_pretrain_loss.csv": {
+      "bytes": 144,
+      "sha256_16": "dc9472a2dea5806f"
+    },
+    "results/CSV/tinymyo_trial_level_loso_metrics.csv": {
+      "bytes": 258,
+      "sha256_16": "5b2c3853c731b456"
+    },
+    "results/CSV/tinymyo_trial_per_class_report.csv": {
+      "bytes": 971,
+      "sha256_16": "c8b569cc763ee6e9"
+    },
+    "results/CSV/trial_segment_validation.csv": {
+      "bytes": 2096,
+      "sha256_16": "c3472c04b979ccc0"
+    },
+    "results/figures/arm26_emg_S1_M1_T1.png": {
+      "bytes": 400402,
+      "sha256_16": "5f93ef2dc81ea48a"
+    },
+    "results/figures/arm26_top3_comparison.png": {
+      "bytes": 480912,
+      "sha256_16": "39763eede6cb6081"
+    },
+    "results/figures/tinymyo_trial_confusion_matrix.png": {
+      "bytes": 235379,
+      "sha256_16": "9ccb89919cb9b902"
+    },
+    "results/figures/tinymyo_trial_per_class_f1.png": {
+      "bytes": 171523,
+      "sha256_16": "59eec5a9bc8688b6"
+    }
+  }
+}
