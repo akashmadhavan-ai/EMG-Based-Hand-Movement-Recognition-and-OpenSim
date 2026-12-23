@@ -1,0 +1,6 @@
+# Requires Python 3.11, 3.12, or 3.13 (64-bit Windows)
+# OpenSim 4.6 PyPI wheels are not available for Python 3.14+
+opensim==4.6
+numpy>=2.0.0
+pandas>=2.2.0
+matplotlib>=3.9.0
