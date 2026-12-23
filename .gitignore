@@ -47,3 +47,7 @@ Thumbs.db
 
 # Local configuration
 config.local.*
+.venv/
+.venv_opensim/
+__pycache__/
+*.pyc
