@@ -205,7 +205,7 @@ Simulation outputs are model-based kinematic estimates and should not be interpr
 
 ## 10. Reproduction Commands
 
-```bash
+```
 # 1. Run audited Nested LOSO evaluation (T4 GPU recommended, ~2.3 min)
 python src/04_tinymyo/eval_trial_level_loso.py
 
@@ -213,11 +213,19 @@ python src/04_tinymyo/eval_trial_level_loso.py
 python src/04_tinymyo/analyze_trial_errors.py
 
 # 3. Export audited OpenSim 4.6 Arm26 .mot trajectories
+<<<<<<< HEAD
 python src/05_opensim/export_mot_files.py '''
 
 ---
+=======
+python src/05_opensim/export_mot_files.py 
+>>>>>>> 471044c6b347ec1f12c1056004a1d1a68195cd87
 
-## Research Limitations
+```
+
+---
+
+### Research Limitations
 
 Experiments currently use a five-subject subset (S1–S5) from NinaPro **DB2**.
 
@@ -245,11 +253,7 @@ Develop a decoupled interactive web platform (React / Three.js frontend, FastAPI
 
 B.Tech – Artificial Intelligence and Data Science (AI & DS)
 
-Suguna College of Engineering
-
 Diploma – Computer Engineering
-
-### Suguna Polytechnic College
 
 ### Research Interests
 
