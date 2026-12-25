@@ -9,13 +9,14 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 import torch
 import torch.nn as nn
 from sklearn.metrics import accuracy_score, f1_score, recall_score
 from torch.utils.data import DataLoader, TensorDataset
 
 # =============================================================================
-# Configuration (MyoAudit Phase 2 — Nested LOSO with Warmup)
+# Configuration (MyoAudit Phase 2 — Nested LOSO with Warmup & Boundaries CSV)
 # =============================================================================
 NPY_DIR = Path("data/processed/filtered_npy")
 BOUNDARIES_CSV = Path("results/CSV/multisubject_trial_boundaries.csv")
@@ -68,15 +69,51 @@ def wilson_95_ci(k: int, n: int, z: float = 1.959964):
     return [round(max(0.0, center - half), 4), round(min(1.0, center + half), 4)]
 
 
+def parse_subject_id(val) -> int:
+    s = str(val).strip().upper()
+    return int(s[1:]) if s.startswith("S") else int(s)
+
+
+def parse_label_id(val) -> int:
+    s = str(val).strip().upper()
+    return int(s[1:]) - 1 if s.startswith("M") else int(s) - 1
+
+
+def find_col(df: pd.DataFrame, candidates):
+    lower_map = {c.lower(): c for c in df.columns}
+    for cand in candidates:
+        if cand.lower() in lower_map:
+            return lower_map[cand.lower()]
+    raise KeyError(f"None of {candidates} found in {BOUNDARIES_CSV}. Available: {list(df.columns)}")
+
+
 # =============================================================================
-# Data Loading & Windowing
+# Data Loading via multisubject_trial_boundaries.csv (No *_labels.npy Needed)
 # =============================================================================
 def load_windows_with_trials():
-    """Load filtered sEMG .npy files and corresponding labels/trial IDs."""
+    """Load filtered sEMG .npy signals and slice trials using multisubject_trial_boundaries.csv."""
+    if not BOUNDARIES_CSV.exists():
+        raise FileNotFoundError(f"Missing boundaries CSV: {BOUNDARIES_CSV}")
+
+    df = pd.read_csv(BOUNDARIES_CSV)
+    subj_col = find_col(df, ["subject", "subject_id", "subj"])
+    start_col = find_col(df, ["start_idx", "start", "start_sample", "onset"])
+    end_col = find_col(df, ["end_idx", "end", "end_sample", "offset"])
+    lbl_col = find_col(df, ["label", "movement", "class", "gesture", "movement_id"])
+    trial_col = None
+    for cand in ["trial_id", "trial", "rep", "repetition"]:
+        if cand in [c.lower() for c in df.columns]:
+            trial_col = find_col(df, [cand])
+            break
+
     X_list, y_list, subj_list, trial_list = [], [], [], []
 
     for s in SUBJECTS:
-        sig = np.load(NPY_DIR / f"S{s}_E1_filtered.npy").astype(np.float32)  # (T, C) or (C, T)
+        npy_path = NPY_DIR / f"S{s}_E1_filtered.npy"
+        if not npy_path.exists():
+            raise FileNotFoundError(f"Missing signal file: {npy_path}")
+
+        sig = np.load(npy_path).astype(np.float32)
         if sig.shape[0] == 12 and sig.shape[1] != 12:
             sig = sig.T  # ensure (T, C)
 
@@ -85,32 +122,28 @@ def load_windows_with_trials():
         std = sig.std(axis=0, keepdims=True) + 1e-8
         sig = (sig - mean) / std
 
-        lbl_path = NPY_DIR / f"S{s}_E1_labels.npy"
-        rep_path = NPY_DIR / f"S{s}_E1_reps.npy"
-        if not lbl_path.exists():
-            raise FileNotFoundError(f"Missing label file: {lbl_path}")
-        labels = np.load(lbl_path).astype(np.int64).squeeze()
-        reps = np.load(rep_path).astype(np.int64).squeeze() if rep_path.exists() else np.zeros_like(labels)
-
-        T, C = sig.shape
-        for start in range(0, T - WINDOW_SIZE + 1, STEP_SIZE):
-            end = start + WINDOW_SIZE
-            win_lbl = labels[start:end]
-            vals, counts = np.unique(win_lbl, return_counts=True)
-            maj_lbl = int(vals[np.argmax(counts)])
-            if maj_lbl == 0:  # skip rest class
+        sub_df = df[df[subj_col].apply(parse_subject_id) == s].reset_index(drop=True)
+        for row_idx, row in sub_df.iterrows():
+            start_i = int(row[start_col])
+            end_i = min(int(row[end_col]), sig.shape[0])
+            label_0 = parse_label_id(row[lbl_col])
+            if label_0 < 0 or label_0 >= NUM_CLASSES:
                 continue
 
-            win_rep = reps[start:end]
-            r_vals, r_counts = np.unique(win_rep, return_counts=True)
-            maj_rep = int(r_vals[np.argmax(r_counts)])
+            tid = int(row[trial_col]) if trial_col else (s * 1000 + row_idx)
+            # Ensure unique trial ID across subjects if trial_col repeats (e.g., 1..102)
+            global_tid = s * 10000 + tid if tid < 10000 else tid
 
-            # Unique trial ID per (subject, movement, rep)
-            trial_id = s * 10000 + maj_lbl * 100 + maj_rep
-            X_list.append(sig[start:end].T)  # (C, W)
-            y_list.append(maj_lbl - 1)       # 0-indexed [0..16]
-            subj_list.append(s)
-            trial_list.append(trial_id)
+            seg = sig[start_i:end_i]
+            if seg.shape[0] < WINDOW_SIZE:
+                continue
+
+            for w_start in range(0, seg.shape[0] - WINDOW_SIZE + 1, STEP_SIZE):
+                win = seg[w_start:w_start + WINDOW_SIZE].T  # (C, W)
+                X_list.append(win)
+                y_list.append(label_0)
+                subj_list.append(s)
+                trial_list.append(global_tid)
 
     X = np.stack(X_list, axis=0)
     y = np.array(y_list, dtype=np.int64)
@@ -145,7 +178,6 @@ class TinyMyoNet(nn.Module):
         )
 
     def forward(self, x):
-        # x: (B, C, W) -> (B, Tokens, d_model)
         z = self.patch_embed(x).transpose(1, 2)
         z = self.transformer(z)
         return self.head(z.mean(dim=1))
@@ -194,7 +226,6 @@ def main():
     all_shuf_acc = []
 
     for test_s in SUBJECTS:
-        # Strict nested split: pick lowest remaining subject as inner_val
         inner_val_s = 2 if test_s == 1 else 1
         train_s = [s for s in SUBJECTS if s != test_s and s != inner_val_s]
         assert test_s not in train_s and test_s != inner_val_s, "Zero-leakage assertion failed!"
@@ -233,7 +264,6 @@ def main():
             va_preds = predict_windows(model, X[va_mask], device)
             va_acc = accuracy_score(y[va_mask], va_preds)
 
-            # Enforce warmup before allowing early-stopping checkpoint selection
             if epoch >= WARMUP_EPOCHS:
                 if va_acc > best_val_acc:
                     best_val_acc = va_acc
@@ -252,7 +282,6 @@ def main():
 
         model.load_state_dict({k: v.to(device) for k, v in best_state.items()})
 
-        # Evaluate on unseen test subject
         te_win_preds = predict_windows(model, X[te_mask], device)
         win_acc = accuracy_score(y[te_mask], te_win_preds)
         win_f1 = f1_score(y[te_mask], te_win_preds, average="macro", zero_division=0)
@@ -261,7 +290,6 @@ def main():
         trial_acc = accuracy_score(yt_t, yp_t)
         trial_f1 = f1_score(yt_t, yp_t, average="macro", zero_division=0)
 
-        # Save per-trial predictions for OpenSim comparison
         for tid, yt, yp in zip(tids, yt_t, yp_t):
             trial_pred_rows.append({
                 "test_subject": f"S{test_s}",
@@ -273,7 +301,6 @@ def main():
                 "correct": int(yt == yp),
             })
 
-        # Channel-shuffle negative control
         rng = np.random.default_rng(SEED + test_s)
         perm = rng.permutation(X.shape[1])
         X_shuf = X[te_mask][:, perm, :]
@@ -301,7 +328,6 @@ def main():
         all_yp_trial.extend(yp_t.tolist())
         all_shuf_acc.append(shuf_acc)
 
-    # Aggregate overall metrics
     all_yt_trial = np.array(all_yt_trial)
     all_yp_trial = np.array(all_yp_trial)
     n_trials = len(all_yt_trial)
@@ -320,7 +346,6 @@ def main():
     per_class_recall = {f"M{i+1}": round(float(recalls[i]), 4) for i in range(NUM_CLASSES)}
     hard_recalls = {c: per_class_recall[c] for c in HARD_CLASSES}
 
-    # Save per-subject summary CSV
     SUMMARY_CSV.parent.mkdir(parents=True, exist_ok=True)
     with open(SUMMARY_CSV, "w", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(
@@ -332,7 +357,6 @@ def main():
         writer.writeheader()
         writer.writerows(fold_rows)
 
-    # Save per-trial predictions CSV
     with open(TRIAL_PREDS_CSV, "w", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(
             f,
@@ -342,7 +366,6 @@ def main():
         writer.writeheader()
         writer.writerows(trial_pred_rows)
 
-    # Save SHA-256 audited manifest
     manifest = {
         "project": "MyoAudit",
         "phase": "Phase 2 - Audited TinyMyo Trial-Level LOSO (Warmup + Per-Trial Export)",
