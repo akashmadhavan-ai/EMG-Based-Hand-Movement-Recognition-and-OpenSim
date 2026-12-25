@@ -161,6 +161,16 @@ Errors follow structured anatomical confusion patterns rather than random noise:
 
 Full table: `results/**CSV**/top_confused_pairs.csv`
 
+## Pretrained vs. Scratch Ablation (Nested LOSO, 510 Trials)
+
+| Mode                            |   Trial Acc (Wilson 95% CI)   |  Macro-F1  | vs. Phase 1 RF (`29.02%`) |    `M3`    |  `M4`  |    `M5`    |    `M8`    | Shuffle Control |
+| :------------------------------ | :---------------------------: | :--------: | :-----------------------: | :--------: | :----: | :--------: | :--------: | :-------------: |
+| **`scratch`** (baseline)        | **28.24%** `[24.50%, 32.29%]` | **23.65%** |        `-0.78 pp`         |   `0.00`   | `0.00` |   `0.00`   |   `0.10`   | `7.06%` (PASS)  |
+| **`linear_probe`** (frozen MAE) |  `21.76%` `[18.40%, 25.55%]`  |  `17.61%`  |        `-7.26 pp`         | **`0.10`** | `0.00` | **`0.03`** | **`0.23`** | `8.43%` (PASS)  |
+| **`full_ft`** (MAE + diff. LR)  |  `27.45%` `[23.76%, 31.48%]`  |  `23.59%`  |        `-1.57 pp`         |   `0.03`   | `0.00` |   `0.00`   |   `0.10`   | `6.67%` (PASS)  |
+
+_Note: Masked Autoencoding (MAE) pretraining on raw Z-scored 12-channel waveforms plateaued quickly (`masked_MSE`: `1.014 → 0.988`), explaining why `full_ft` matched `scratch` without surpassing it. However, `linear_probe` recovered non-zero recall on hard classes `M3`, `M5`, and `M8`._
+
 ---
 
 ## 8. OpenSim 4.6 Musculoskeletal Analysis (`Arm26`)
@@ -189,10 +199,10 @@ Simulation outputs are model-based kinematic estimates and should not be interpr
 
 To quantify the physical impact of the primary `M17` misclassification mode (`8/30` trials predicted as `M12`), a representative error pair is exported to `Arm26` `.mot` trajectories (`src/05_opensim/compare_true_vs_pred_opensim.py`):
 
-| Joint Coordinate | MAE | RMSE | Peak Error |
-| :--- | :---: | :---: | :---: |
-| `r_shoulder_elev` | `2.49°` | `3.06°` | `5.00°` |
-| `r_elbow_flex` | `9.97°` | `12.23°` | `20.00°` |
+| Joint Coordinate  |   MAE   |   RMSE   | Peak Error |
+| :---------------- | :-----: | :------: | :--------: |
+| `r_shoulder_elev` | `2.49°` | `3.06°`  |  `5.00°`   |
+| `r_elbow_flex`    | `9.97°` | `12.23°` |  `20.00°`  |
 
 ![True M17 vs Predicted M12 Arm26 Comparison](results/opensim_mot_audited/M17_vs_M12_true_vs_pred_comparison.png)
 
