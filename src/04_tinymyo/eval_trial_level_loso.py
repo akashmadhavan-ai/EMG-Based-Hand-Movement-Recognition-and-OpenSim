@@ -28,7 +28,7 @@ MANIFEST_PATH = Path("results/myoaudit_phase2_tinymyo/result_manifest.json")
 SUBJECTS = [1, 2, 3, 4, 5]
 NUM_CLASSES = 17
 WINDOW_SIZE = 400
-STEP_SIZE = 200
+STEP_SIZE = 100
 BATCH_SIZE = 128
 EPOCHS = 18
 WARMUP_EPOCHS = 5      # Prevents early halting at epoch 2 (seen in S1/S2)
@@ -130,9 +130,8 @@ def load_windows_with_trials():
             if label_0 < 0 or label_0 >= NUM_CLASSES:
                 continue
 
-            tid = int(row[trial_col]) if trial_col else (s * 1000 + row_idx)
-            # Ensure unique trial ID across subjects if trial_col repeats (e.g., 1..102)
-            global_tid = s * 10000 + tid if tid < 10000 else tid
+            rep_val = int(row[trial_col]) if trial_col else row_idx
+            global_tid = s * 10000 + (label_0 + 1) * 100 + rep_val
 
             seg = sig[start_i:end_i]
             if seg.shape[0] < WINDOW_SIZE:
