@@ -215,11 +215,10 @@ python src/04_tinymyo/eval_trial_level_loso.py
 python src/04_tinymyo/analyze_trial_errors.py
 
 # 3. Export audited OpenSim 4.6 Arm26 .mot trajectories
-<<<<<<< HEAD
+
 python src/05_opensim/export_mot_files.py '''
 
 ```
-
 ---
 
 ### Research Limitations
