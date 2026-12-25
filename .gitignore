@@ -1,53 +1,45 @@
-# Python
-__pycache__/
-*.py[cod]
-*.pyd
-
-# Virtual environments
-.venv/
-venv/
-venv311/
-.env
-
-# Jupyter
-.ipynb_checkpoints/
-
-# Raw datasets
-datasets/raw/*
-datasets/processed/*.npy
-datasets/processed/*.mat
-datasets/processed/*.zip
-
-# Large data files
-*.zip
-*.7z
-*.h5
-*.hdf5
+# --- Large Datasets & Processed Arrays (NinaPro DB2) ---
+data/raw/
+data/processed/filtered_npy/
+*.mat
 *.npy
 *.npz
+*.h5
+*.hdf5
+*.zip
+*.tar.gz
 
-# Generated models
-*.pkl
-*.joblib
+# --- Python / Virtual Environments ---
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.ipynb_checkpoints/
+
+# --- Model Checkpoints (large binary weights) ---
 *.pt
 *.pth
+*.ckpt
 *.onnx
 
-# Temporary files
-*.tmp
-*.log
+# --- Credentials, Tokens & Local Secrets ---
+.env
+*.pem
+*.key
+*token*
+*secret*
 
-# IDE
+# --- OS & Editor Artifacts ---
+.DS_Store
+Thumbs.db
+desktop.ini
 .vscode/
 .idea/
 
-# OS
-Thumbs.db
-.DS_Store
-
-# Local configuration
-config.local.*
-.venv/
-.venv_opensim/
-__pycache__/
-*.pyc
+# --- OpenSim Temp / Log Files ---
+out.log
+err.log
+*.log
