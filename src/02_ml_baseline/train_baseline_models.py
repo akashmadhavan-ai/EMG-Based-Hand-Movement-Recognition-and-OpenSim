@@ -1,3 +1,4 @@
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -25,6 +26,10 @@ from sklearn.metrics import (
 # ============================================================
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
+
+# Import PhysioWorld-style audit wrapper from src/03_audit
+sys.path.insert(0, str(PROJECT_ROOT / "src" / "03_audit"))
+from audit_manifest import assert_no_subject_leakage, write_manifest  # type: ignore[import-not-found]
 
 DATASET_PATH = (
     PROJECT_ROOT
@@ -220,9 +225,11 @@ def main():
                         f"Invalid data size in fold {fold_number}"
                     )
 
-                # Verify that no subjects overlap.
-                if set(train_df["subject"]) & set(test_df["subject"]):
-                    raise ValueError("Subject leakage detected")
+                # Guarded evaluation: verify that no subjects overlap.
+                assert_no_subject_leakage(
+                    train_df["subject"],
+                    test_df["subject"]
+                )
 
                 X_train = train_df[feature_columns]
                 y_train = train_df[TARGET]
@@ -425,6 +432,30 @@ def main():
     print(PREDICTIONS_PATH)
     print(CONFUSION_PATH)
 
+    # ========================================================
+    # PROVENANCE MANIFEST (SHA-256)
+    # ========================================================
+
+    best_row = summary_df.sort_values(
+        "mean_macro_f1",
+        ascending=False
+    ).iloc[0]
+
+    manifest_path = write_manifest(
+        spec_path=PROJECT_ROOT / "configs" / "myoaudit_spec.json",
+        input_data_path=DATASET_PATH,
+        output_mot_path=SUMMARY_PATH,
+        metrics={
+            "best_feature_set": best_row["feature_set"],
+            "best_model": best_row["model"],
+            "mean_accuracy": float(best_row["mean_accuracy"]),
+            "mean_balanced_accuracy": float(best_row["mean_balanced_accuracy"]),
+            "mean_macro_f1": float(best_row["mean_macro_f1"]),
+        },
+        manifest_out=PROJECT_ROOT / "results" / "myoaudit_manifest.json",
+    )
+
+    print(f"\nAudit manifest written to: {manifest_path}")
     print("\nML-05 RESULT: SUCCESS")
 
 

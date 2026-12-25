@@ -1,0 +1,105 @@
+{
+  "project": "MyoAudit",
+  "phase": "Phase 1 - Baseline LOSO Audit (Random Forest + Train-Only Z-Score)",
+  "timestamp_utc": "2026-12-25T05:37:13.626033+00:00",
+  "environment": {
+    "python": "3.14.6",
+    "platform": "Windows-11-10.0.26300-SP0"
+  },
+  "input_dataset": {
+    "path": "data\\processed\\ninapro_db2_emg_ml_dataset_v1.csv",
+    "sha256": "a5e961cce7e874bdd7a19e9db4de68b815aa1cb22f60f37c153a0b24e3747e2c",
+    "n_rows": 510,
+    "n_subjects": 5,
+    "n_classes": 17,
+    "n_features": 24,
+    "subject_column": "subject",
+    "label_column": "movement"
+  },
+  "protocol": {
+    "split_strategy": "Leave-One-Subject-Out (LOSO)",
+    "zero_leakage_assertion": "PASSED",
+    "scaling": "StandardScaler fit strictly on training subjects per fold",
+    "model": "RandomForestClassifier(n_estimators=300, random_state=42)",
+    "seed": 42
+  },
+  "metrics": {
+    "overall_accuracy": 0.2902,
+    "wilson_95_ci": [
+      0.2525,
+      0.331
+    ],
+    "overall_macro_f1": 0.2492,
+    "chance_level": 0.0588,
+    "channel_shuffle_control_accuracy": 0.1039,
+    "negative_control_passed": true,
+    "hard_class_recalls": {
+      "M3": 0.0,
+      "M4": 0.0,
+      "M5": 0.0,
+      "M8": 0.0
+    },
+    "per_class_recall": {
+      "M1": 0.2333,
+      "M2": 0.1667,
+      "M3": 0.0,
+      "M4": 0.0,
+      "M5": 0.0,
+      "M6": 0.5333,
+      "M7": 0.7,
+      "M8": 0.0,
+      "M9": 0.3667,
+      "M10": 0.5333,
+      "M11": 0.1333,
+      "M12": 0.0667,
+      "M13": 0.6667,
+      "M14": 0.4,
+      "M15": 0.0667,
+      "M16": 0.6,
+      "M17": 0.4667
+    }
+  },
+  "folds": [
+    {
+      "test_subject": "S1",
+      "n_train": 408,
+      "n_test": 102,
+      "accuracy": 0.4804,
+      "macro_f1": 0.3804,
+      "shuffled_control_accuracy": 0.0686
+    },
+    {
+      "test_subject": "S2",
+      "n_train": 408,
+      "n_test": 102,
+      "accuracy": 0.2549,
+      "macro_f1": 0.1793,
+      "shuffled_control_accuracy": 0.1275
+    },
+    {
+      "test_subject": "S3",
+      "n_train": 408,
+      "n_test": 102,
+      "accuracy": 0.2843,
+      "macro_f1": 0.2122,
+      "shuffled_control_accuracy": 0.1667
+    },
+    {
+      "test_subject": "S4",
+      "n_train": 408,
+      "n_test": 102,
+      "accuracy": 0.1078,
+      "macro_f1": 0.0506,
+      "shuffled_control_accuracy": 0.0588
+    },
+    {
+      "test_subject": "S5",
+      "n_train": 408,
+      "n_test": 102,
+      "accuracy": 0.3235,
+      "macro_f1": 0.2427,
+      "shuffled_control_accuracy": 0.098
+    }
+  ],
+  "evidence_bucket": "offline_predictive_validation"
+}

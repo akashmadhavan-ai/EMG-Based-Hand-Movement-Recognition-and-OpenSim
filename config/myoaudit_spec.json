@@ -1,0 +1,31 @@
+{
+  "project": "MyoAudit",
+  "dataset": "ninapro_db2",
+  "fs_hz": 2000,
+  "filter": {
+    "type": "butterworth",
+    "order": 4,
+    "bandpass_hz": [20, 450],
+    "zero_phase": true,
+    "notch_hz": 50,
+    "notch_q": 30
+  },
+  "features": {
+    "window_ms": 200,
+    "overlap": 0.5,
+    "names": ["RMS", "MAV"]
+  },
+  "split": {
+    "mode": "LOSO",
+    "scaler": "zscore_train_only"
+  },
+  "opensim": {
+    "model": "arm26.osim",
+    "motions": ["M13", "M14", "M17"],
+    "joint_limits_deg": [0, 145]
+  },
+  "provenance": {
+    "hash_algorithm": "sha256",
+    "manifest_out": "results/myoaudit_manifest.json"
+  }
+}
