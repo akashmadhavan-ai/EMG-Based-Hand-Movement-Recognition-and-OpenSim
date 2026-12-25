@@ -1,317 +1,266 @@
 # EMG-Based Hand Movement Recognition and OpenSim Analysis
 
-**Researcher:** Akash Madhavan  
-**Project Status:** Research and Development in Progress  
-**Repository Visibility:** Private
+**Researcher:** Akash Madhavan **Project Status:** Audited End-to-End Prototype (MyoAudit Phase 2 Complete) **Repository Visibility:** Private (preparing for public release)
 
 ---
 
 ## 1. Project Overview
 
-This research project focuses on analysing surface Electromyography (sEMG) signals, recognizing hand movements using machine learning, and exploring musculoskeletal mechanics using OpenSim.
+This research project analyses surface Electromyography (sEMG) signals, recognizes hand and arm movements using machine learning and deep learning, and visualizes musculoskeletal kinematics using **OpenSim 4.6 (`Arm26`)**.
 
-The NinaPro DB2 dataset is used as the primary source of EMG recordings. The project investigates signal processing, feature extraction, statistical patterns across subjects, and the performance of machine learning models under subject-independent evaluation.
+Using a five-subject subset of **NinaPro **DB2****, the pipeline covers signal filtering, trial segmentation, feature extraction, statistical analysis, **zero-leakage Nested Leave-One-Subject-Out (**LOSO**)** evaluation with a `TinyMyo`-inspired Transformer (`PyTorch`), channel-shuffle negative controls, **SHA**-**256** dataset provenance manifests, and automated export of smooth `.mot` trajectories into OpenSim `Arm26`.
 
-Separately, OpenSim is used to investigate muscle mechanics, including muscle lengths, moment arms, force estimates, and elbow joint torque.
-
-The EMG classification and OpenSim experiments are currently separate research components. Their integration is a future research objective.
+---
 
 ## 2. Research Objectives
 
-- Process and analyse surface EMG signals.
-- Investigate EMG signal characteristics across multiple subjects.
-- Extract meaningful features from EMG recordings.
-- Study hand movement patterns using statistical analysis.
-- Develop machine learning models for hand movement classification.
-- Evaluate subject-independent model performance.
-- Investigate limitations of cross-subject movement recognition.
-- Explore musculoskeletal mechanics using OpenSim.
-- Investigate potential future integration between EMG analysis and musculoskeletal simulation.
+- Process and analyse surface **EMG** signals using zero-phase Butterworth bandpass filtering.
+- Investigate **EMG** signal characteristics and variability across multiple subjects.
+- Extract trial-level features (**RMS**, **MAV**) and sliding-window representations.
+- Study hand movement patterns using statistical analysis and significance testing.
+- Develop and benchmark baseline ML and deep learning (`TinyMyo`) models for movement classification.
+- Enforce **zero-leakage Nested **LOSO**** evaluation with inner-validation early stopping and negative controls.
+- Diagnose cross-subject failure modes via per-trial confusion matrix and error analysis.
+- Visualize audited movement classes in **OpenSim 4.6 (`Arm26`)** via smooth, cosine-ramped `.mot` files.
+
+---
 
 ## 3. Dataset
 
-**Dataset:** NinaPro DB2
-
-**Official dataset documentation:** https://ninapro.hevs.ch/instructions/DB2.html
+**Dataset:** NinaPro **DB2** **Official dataset documentation:** [https://ninapro.hevs.ch/instructions/**DB2**.html](https://ninapro.hevs.ch/instructions/**DB2**.html)
 
 ### Current experimental subset
 
-| Parameter                | Configuration |
-| ------------------------ | ------------: |
-| Subjects                 |             5 |
-| EMG channels             |            12 |
-| Movement labels          |            17 |
-| Repetitions per movement |             6 |
-| Sampling frequency       |       2000 Hz |
-| Total trials             |           510 |
+| Parameter | Configuration |
+| :--- | ---: |
+| Subjects | 5 (`S1–S5`) |
+| EMG channels | 12 |
+| Movement labels | 17 (`M1–M17`) |
+| Repetitions per movement | 6 |
+| Sampling frequency | 2000 Hz |
+| Total trials | 510 |
+| Sliding windows (`400` samples, `STEP_SIZE=100`) | 41,927 |
 
-The current experiments use a subset of five subjects from NinaPro DB2.
+- **Boundaries provenance **SHA**-**256** (`results/**CSV**/multisubject_trial_boundaries.csv`):**  
+  `f88dbe231d7c626d9d39162048aa610de4282caacf4e1ad403771e439d362afb`
 
-The full NinaPro DB2 dataset contains additional subjects and movement recordings. Therefore, the current findings should not be interpreted as representative of the entire dataset or the general population.
+The full NinaPro **DB2** dataset contains additional subjects and movement recordings; findings here apply strictly to this five-subject subset. Original dataset redistribution and publication of derived data remain subject to NinaPro **DB2**'s terms.
 
-Original dataset redistribution and publication of derived data are subject to the dataset's applicable terms.
+---
 
 ## 4. Research Methodology
 
-### 4.1 EMG Data Inspection
+### 4.1 EMG Data Inspection & Signal Processing
 
-- Inspect dataset structure.
-- Examine EMG channels and signal characteristics.
-- Inspect movement labels and stimulus information.
-- Examine trial repetitions and boundaries.
+- Inspect dataset structure, channels, movement labels, stimulus markers, and repetition boundaries.
+- Apply 4th-order Butterworth bandpass filtering (`20–**450** Hz`) and extract validated trial segments.
+- Apply **per-subject Z-score normalization** to prevent cross-subject leakage.
 
-### 4.2 Signal Processing
+### 4.2 Feature Extraction & Statistical Analysis
 
-- Apply Butterworth bandpass filtering.
-- Investigate signal consistency.
-- Extract movement-related trial segments.
-- Validate trial boundaries and processed signals.
+- **Trial-level features:** Root Mean Square (`**RMS**`) and Mean Absolute Value (`**MAV**`) across 12 channels.
+- **Statistical analysis:** Cross-subject comparisons, movement-wise profiles, ranking agreement, and Friedman significance testing.
 
-### 4.3 Feature Extraction
+### 4.3 Machine Learning & Audited Deep Learning (Nested LOSO)
 
-Currently implemented trial-level features:
+- **Baseline ML:** Trial-level **LOSO** across `Dummy`, `Logistic Regression`, `**KNN**`, `**SVM** (**RBF**)`, and `Random Forest`.
+- **Deep Learning (`src/04_tinymyo/eval_trial_level_loso.py`):**
+    - **Strict zero-leakage Nested **LOSO**:** One subject held out for testing (`**TEST**`), one separate subject used exclusively for early stopping (`INNER_VAL`), and the remaining three subjects used for training (`**TRAIN**`).
+    - **Trial-level majority voting** across sliding windows (`(12, **400**)` with `STEP_SIZE=**100**`).
+    - **Channel-shuffle negative control** (`**PASSED**` when shuffled accuracy drops well below true accuracy and near `5.88%` chance).
+    - **Automated provenance:** Outputs **SHA**-**256** `result_manifest.json`, per-subject summary **CSV**, and ****510** per-trial `(y_true, y_pred)` predictions**.
 
-- Root Mean Square (RMS)
-- Mean Absolute Value (MAV)
+### 4.4 Error Analysis (`src/04_tinymyo/analyze_trial_errors.py`)
 
-These features are extracted from 12 EMG channels.
+- Row-normalized `17×17` confusion matrix heatmap across all **510** audited trials.
+- Extraction of top confused `(y_true → y_pred)` pairs and focused breakdowns of OpenSim (`**M13**`, `**M14**`, `**M17**`) and hard (`M3`, `M4`, `M5`, `M8`) classes.
 
-### 4.4 Statistical Analysis
+### 4.5 OpenSim 4.6 Integration (`src/05_opensim/export_mot_files.py`)
 
-- Cross-subject EMG comparison.
-- Movement-wise feature analysis.
-- Subject movement profile analysis.
-- Movement ranking consistency.
-- RMS and MAV ranking agreement.
-- Friedman statistical significance testing.
-- Normalization and variability analysis.
+- Reads the audited `result_manifest.json` directly and links exported `.mot` files via `opensim_export_manifest.json`.
+- Generates `3.00 s` (`**100** Hz`, `**301**` rows) smooth cosine-ramped trajectories for `r_shoulder_elev` and `r_elbow_flex` to eliminate step-function discontinuities in OpenSim 4.6 (`Arm26`).
 
-### 4.5 Machine Learning
-
-- Trial-level dataset preparation.
-- Feature configuration analysis.
-- Leave-One-Subject-Out Cross-Validation (LOSO).
-- Baseline model training.
-- Confusion matrix analysis.
-- Subject-wise performance analysis.
-- Movement-level classification error analysis.
-
-### 4.6 OpenSim Analysis
-
-Exploratory musculoskeletal simulations using the OpenSim Arm26 model.
-
-Investigated parameters:
-
-- Muscle lengths.
-- Muscle moment arms.
-- Muscle activation.
-- Muscle force estimates.
-- Elbow joint torque estimates.
-
-### 4.7 Planned Research Extensions
-
-- Time-window feature extraction.
-- Advanced machine learning and deep learning.
-- Improved cross-subject generalization.
-- Further OpenSim validation.
-- Potential EMG–OpenSim integration.
-- Interactive research platform development.
+---
 
 ## 5. Technologies and Tools
 
-| Technology     | Application                |
-| -------------- | -------------------------- |
-| Python         | Research implementation    |
-| NumPy          | Numerical computation      |
-| Pandas         | Dataset processing         |
-| SciPy          | Signal processing          |
-| Scikit-learn   | Machine learning           |
-| Matplotlib     | Data visualization         |
-| Statsmodels    | Statistical analysis       |
-| OpenSim 4.6    | Musculoskeletal simulation |
-| Git and GitHub | Version control            |
+| Technology | Application |
+| :--- | :--- |
+| Python | Research implementation |
+| NumPy / Pandas | Numerical computation and dataset processing |
+| SciPy / Statsmodels | Signal processing and statistical analysis |
+| Scikit-learn | Baseline ML models and evaluation metrics |
+| **PyTorch (CUDA / T4 GPU)** | **`TinyMyo` Transformer training and Nested LOSO evaluation** |
+| Matplotlib | Confusion matrices and diagnostic plots |
+| **OpenSim 4.6** | **Musculoskeletal `Arm26` simulation and `.mot` verification** |
+| Google Colab & Drive | GPU execution and persistent manifest backup |
+| Git and GitHub | Version control |
 
 ### Planned Technologies
 
-- PyTorch
-- React
-- FastAPI
+- React, FastAPI, Three.js (for an interactive research platform; not yet implemented)
 
-These planned technologies are not represented as completed implementations.
+---
 
 ## 6. Machine Learning Models
 
 ### Implemented Baseline Models
 
-1. Dummy Classifier
-2. Logistic Regression
-3. K-Nearest Neighbors (KNN)
-4. Support Vector Machine (SVM with RBF kernel)
-5. Random Forest
+## Dummy Classifier ## Logistic Regression ## K-Nearest Neighbors (KNN) ## Support Vector Machine (SVM with RBF kernel) ## Random Forest (`RMS only`, `MAV only`, `RMS + MAV`)
 
-### Feature Configurations
+### Implemented Deep Learning Model
 
-| Feature configuration | Number of features |
-| --------------------- | -----------------: |
-| RMS only              |                 12 |
-| MAV only              |                 12 |
-| RMS + MAV             |                 24 |
+- **`TinyMyoNet` (PyTorch):** Lightweight `Conv1d` patch embedding + 2-layer Transformer Encoder trained with AdamW and Cross-Entropy loss under strict Nested **LOSO**.
 
-### Planned Models
+### Planned Extensions
 
-- Convolutional Neural Networks (CNN)
-- Long Short-Term Memory (LSTM)
-- Gated Recurrent Units (GRU)
-- CNN-LSTM
-- Temporal Convolutional Networks (TCN)
-- Transformer architectures
-- Graph Neural Networks (GNN)
-
-These models are planned research extensions and have not yet been validated in the current baseline experiments.
-
-## 7. Machine Learning Evaluation
-
-The baseline classification experiments use Leave-One-Subject-Out Cross-Validation (LOSO).
-
-### Experimental Configuration
-
-| Parameter                | Value |
-| ------------------------ | ----: |
-| Subjects                 |     5 |
-| Movement classes         |    17 |
-| Total trials             |   510 |
-| Training trials per fold |   408 |
-| Testing trials per fold  |   102 |
-| Validation strategy      |  LOSO |
-| Number of folds          |     5 |
-
-Each fold uses four subjects for training and holds out the remaining subject for testing.
-
-### Current Baseline Results
-
-| Feature set | Model         | Mean Accuracy | Mean Macro-F1 |
-| ----------- | ------------- | ------------: | ------------: |
-| RMS only    | Random Forest |        28.04% |        19.95% |
-| MAV only    | Random Forest |        27.45% |        21.32% |
-| RMS + MAV   | Random Forest |        28.63% |        21.13% |
-
-### Best Observed Results
-
-- **Best mean accuracy:** 28.63% — Random Forest with RMS + MAV.
-- **Best mean macro-F1:** 21.32% — Random Forest with MAV only.
-
-These results are based on the current five-subject experimental subset.
-
-The results indicate limited cross-subject generalization. Further investigation is required to understand subject-specific differences and improve classification performance.
-
-## 8. OpenSim Musculoskeletal Analysis
-
-OpenSim 4.6 is used for exploratory musculoskeletal analysis.
-
-**Model:** Arm26
-
-### Investigated Components
-
-- Muscle length analysis.
-- Muscle moment arm analysis.
-- Muscle activation analysis.
-- Muscle force estimation.
-- Elbow joint torque estimation.
-
-### Muscles Investigated
-
-- Biceps Brachii Long Head (BIClong)
-- Biceps Brachii Short Head (BICshort)
-- Triceps Brachii Long Head (TRIlong)
-- Triceps Brachii Lateral Head (TRIlat)
-- Triceps Brachii Medial Head (TRImed)
-- Brachialis (BRA)
-
-### Simulation Configuration
-
-The exploratory experiments investigate elbow flexion angles:
-
-- 0°
-- 30°
-- 60°
-- 90°
-- 120°
-
-The simulation results are model-based estimates and should not be interpreted as direct biological measurements.
-
-## 9. Current Project Implementation Status
-
-| Research component              | Status      |
-| ------------------------------- | ----------- |
-| Dataset inspection              | Implemented |
-| EMG signal filtering            | Implemented |
-| Trial segmentation              | Implemented |
-| RMS and MAV extraction          | Implemented |
-| EMG statistical analysis        | Implemented |
-| Cross-subject analysis          | Implemented |
-| Movement ranking analysis       | Implemented |
-| Trial-level ML dataset          | Implemented |
-| Feature configuration analysis  | Implemented |
-| LOSO cross-validation           | Implemented |
-| Baseline model training         | Implemented |
-| Classification error analysis   | Implemented |
-| OpenSim exploratory experiments | Implemented |
-| Window-level feature extraction | Pending     |
-| Advanced deep learning          | Planned     |
-| Further OpenSim validation      | Ongoing     |
-| EMG–OpenSim integration         | Pending     |
-| Interactive research platform   | Planned     |
-
-## 10. Research Limitations
-
-The current project has the following limitations:
-
-1. The experiments currently use only five subjects.
-2. The movement label mapping requires continued verification against official dataset documentation.
-3. Cross-subject classification performance is limited.
-4. Subject-specific signal variations may affect model generalization.
-5. Advanced deep-learning architectures have not yet been implemented and validated.
-6. OpenSim outputs are model-based estimates rather than direct muscle force measurements.
-7. EMG classification and OpenSim simulations have not yet been integrated.
-8. The project is a research and development platform, not a clinically validated medical device.
-
-## 11. Future Research Work
-
-The planned research activities include:
-
-- Implementing time-window-based EMG feature extraction.
-- Investigating additional EMG features.
-- Evaluating advanced machine learning and deep-learning architectures.
-- Improving subject-independent classification.
-- Investigating subject-specific performance differences.
-- Extending statistical and experimental validation.
-- Further validating OpenSim simulation assumptions and outputs.
-- Investigating scientifically defensible EMG–OpenSim integration.
-- Developing an interactive research platform for EMG analysis and visualization.
-
-## 12. Researcher
-
-**Akash Madhavan**
-
-### Educational Background
-
-**B.Tech – Artificial Intelligence and Data Science (AI & DS)**  
-Suguna College of Engineering
-
-**Diploma – Computer Engineering**  
-Suguna Polytechnic College
-
-### Research Interests
-
-- Artificial Intelligence and Machine Learning
-- Biomedical Signal Processing
-- Surface Electromyography
-- Human Movement Recognition
-- Musculoskeletal Simulation
-- Healthcare Technology
-
-This repository documents ongoing independent research and development activities.
+- Pretrained foundation-model comparison (`--mode scratch | linear_probe | full_ft`)
+- **CNN**-**LSTM**, **TCN**, and **GNN** architectures
 
 ---
 
-**Disclaimer:** This project is intended for research and educational purposes. It is not a clinically validated system and must not be used for medical diagnosis, treatment decisions, or patient care.
+## 7. Audited Evaluation Results
+
+### 7.1 Phase 1 — Random Forest Baseline (5-Subject LOSO)
+
+| Feature set | Model | Mean Accuracy | Mean Macro-F1 |
+| :--- | :--- | ---: | ---: |
+| RMS only (12 features) | Random Forest | 28.04% | 19.95% |
+| MAV only (12 features) | Random Forest | 27.45% | 21.32% |
+| **RMS + MAV (24 features)** | **Random Forest** | **28.63%** | **21.13%** |
+
+*(Phase 1 reference trial accuracy used in automated manifest delta: `29.02%`.)*
+
+### 7.2 Phase 2 — Audited `TinyMyo` Nested LOSO (`S1–S5`, `41,927` windows)
+
+| Experiment | Trial Accuracy | Wilson 95% CI | Macro-F1 | Shuffle Control (chance = 5.88%) | Key Finding |
+| :--- | :---: | :---: | :---: | :---: | :--- |
+| **Phase 2a: TinyMyo (no warmup)** | **29.80%** | `[26.00%, 33.91%]` | **26.38%** | `9.02%` (PASSED) | `+0.78 pp` vs. Phase 1 (`29.02%`); `S1`/`S2` halted at ep 2 |
+| **Phase 2b: TinyMyo (5-epoch warmup)** | 28.24% | `[24.50%, 32.29%]` | 23.65% | `7.06%` (PASSED) | Saved **510 per-trial `(y_true, y_pred)` rows**; improved `S3` (`18.63% → 20.59%`), mild overfitting on `S1`/`S4` with 3 training subjects |
+
+#### Per-Subject Breakdown (Phase 2a — No Warmup)
+
+| Test Subject | Inner Val | Best Epoch | Window Acc | Trial Acc | Trial Macro-F1 | Shuffle Control |
+| :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| S1 | S2 | 2 | 23.68% | 34.31% | 27.22% | 9.80% |
+| S2 | S1 | 2 | 22.21% | 32.35% | 24.46% | 11.76% |
+| S3 | S1 | 5 | 17.42% | 18.63% | 15.01% | 9.80% |
+| S4 | S1 | 4 | 17.73% | 34.31% | 31.71% | 8.82% |
+| S5 | S1 | 15 | 23.40% | 29.41% | 21.18% | 4.90% |
+
+### 7.3 Error Analysis (510 Audited Trials — Phase 2b)
+
+![Confusion Matrix](results/plots/confusion_matrix_audited.png)
+
+Errors follow structured anatomical confusion patterns rather than random noise:
+
+1. **Class-sink collapse onto `M9`:** `M9` achieves **93% recall** (`28/30`) but **39% precision**, absorbing `40.0%` of `**M10**` (`12/30`), `40.0%` of `**M11**` (`12/30`), and `6/30` of `M5`.
+2. **Low-amplitude / fine-finger collapse (`0%` recall):** `M2`, `M3`, `M4`, and `M5` collapse completely across unseen subjects with only 3 training subjects per fold and from-scratch weights.
+3. **Symmetric forearm synergy confusion:** `M8 ↔ **M15**` / `M7` confuse symmetrically (`M8 → M7`: 7, `M8 → **M15**`: 7; `**M15** → M8`: 7, `**M15** → M7`: 7).
+4. **Top confused pairs (`y_true → y_pred`):** `**M10** → M9` (40.0%), `**M11** → M9` (40.0%), `**M12** → **M16**` (33.3%), `**M12** → **M17**` (30.0%), `M2 → **M15**` (30.0%), `**M17** → **M12**` (26.7%).
+
+Full table: `results/**CSV**/top_confused_pairs.csv`
+
+---
+
+## 8. OpenSim 4.6 Musculoskeletal Analysis (`Arm26`)
+
+**Model:** `Arm26` (`BIClong`, `BICshort`, `TRIlong`, `TRIlat`, `TRImed`, `**BRA**`)
+
+Three elbow/shoulder classes are exported from the audited manifest into smooth, cosine-ramped `.mot` trajectories (`3.00 s` duration, `**100** Hz`, `**301**` rows, peak at `t = 1.50 s`) linked via `results/opensim_mot_audited/opensim_export_manifest.json`:
+
+| Movement | Audited Recall (Phase 2b) | `r_shoulder_elev` | `r_elbow_flex` | Motion File |
+| :--- | :---: | :---: | :---: | :--- |
+| **`M13`** (elbow flexion) | `53.3%` (`16/30`, F1 `0.59`) | `0° → 15.0° → 0°` | `0° → 90.0° → 0°` | `arm26_M13_elbow_flexion_audited.mot` |
+| **`M14`** (elbow pronation/flex) | `60.0%` (`18/30`, F1 `0.49`) | `0° → 20.0° → 0°` | `0° → 75.0° → 0°` | `arm26_M14_elbow_pronation_flex_audited.mot` |
+| **`M17`** (elbow extension hold) | `46.7%` (`14/30`, F1 `0.44`) | `0° → 10.0° → 0°` | `0° → 45.0° → 0°` | `arm26_M17_elbow_extension_hold_audited.mot` |
+
+*(Primary `**M17**` error mode: misclassified as `**M12**` in `8/30` trials and `**M16**` in `5/30` trials.)*
+
+| M13 | M14 | M17 |
+| :---: | :---: | :---: |
+| ![M13 Plot](results/opensim_mot_audited/M13_elbow_flexion_audited.png) | ![M14 Plot](results/opensim_mot_audited/M14_elbow_pronation_flex_audited.png) | ![M17 Plot](results/opensim_mot_audited/M17_elbow_extension_hold_audited.png) |
+
+Simulation outputs are model-based kinematic estimates and should not be interpreted as direct biological force measurements.
+
+---
+
+## 9. Current Project Implementation Status
+
+| Research component | Status |
+| :--- | :--- |
+| Dataset inspection & filtering | Implemented |
+| Trial segmentation & boundaries SHA-256 | Implemented |
+| RMS / MAV extraction & statistical analysis | Implemented |
+| Trial-level baseline ML (LOSO) | Implemented |
+| Window-level `TinyMyo` (PyTorch, Nested LOSO) | Implemented |
+| Negative shuffle control & `result_manifest.json` | Implemented |
+| 510-trial confusion matrix & error analysis | Implemented |
+| OpenSim 4.6 `Arm26` `.mot` export & verification | Implemented |
+| Pretrained vs. scratch benchmark (`linear_probe` / `full_ft`) | Planned |
+| Per-trial true vs. predicted OpenSim comparison | Planned |
+| Interactive web platform (React / FastAPI / Three.js) | Planned |
+
+---
+
+## 10. Reproduction Commands
+
+```bash
+# 1. Run audited Nested LOSO evaluation (T4 GPU recommended, ~2.3 min)
+python src/04_tinymyo/eval_trial_level_loso.py
+
+# 2. Generate 17x17 confusion matrix and top confused pairs CSV
+python src/04_tinymyo/analyze_trial_errors.py
+
+# 3. Export audited OpenSim 4.6 Arm26 .mot trajectories
+python src/05_opensim/export_mot_files.py
+
+## Research Limitations
+
+Experiments currently use a five-subject subset (S1–S5) from NinaPro **DB2**.
+
+With only 3 training subjects per Nested **LOSO** fold, cross-subject generalization remains limited—particularly for fine-finger classes (M2–M5).
+
+Models are currently trained from scratch; pretrained sEMG foundation models have not yet been benchmarked.
+
+OpenSim outputs represent canonical model-based kinematics driven by audited classifications rather than direct biological force measurements.
+
+This repository is a research prototype, not a clinically validated medical device.
+
+## Future Research Work
+
+Add --mode scratch | linear_probe | full_ft to compare from-scratch vs. pretrained sEMG foundation models.
+
+Export matched per-trial true vs. predicted .mot comparisons for misclassified **M17** trials in OpenSim.
+
+Expand evaluation beyond five subjects to test whether M2–M5 and M9 collapse recover with more training subjects.
+
+Develop a decoupled interactive web platform (React / Three.js frontend, FastAPI backend) for sEMG inspection and musculoskeletal visualization.
+
+## Researcher
+
+### Akash Madhavan
+
+B.Tech – Artificial Intelligence and Data Science (AI & DS)
+
+Suguna College of Engineering
+
+Diploma – Computer Engineering
+
+### Suguna Polytechnic College
+
+### Research Interests
+
+Artificial Intelligence and Machine Learning
+
+### Biomedical Signal Processing
+
+Surface Electromyography (sEMG)
+
+### Human Movement Recognition
+
+Musculoskeletal Simulation (OpenSim)
+
+### Healthcare Technology
+
+Disclaimer: This project is intended strictly for research and educational purposes. It is not a clinically validated system and must not be used for medical diagnosis, treatment decisions, or patient care.
