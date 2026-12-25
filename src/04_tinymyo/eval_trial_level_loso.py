@@ -1,3 +1,4 @@
+import argparse
 import csv
 import hashlib
 import json
@@ -16,14 +17,14 @@ from sklearn.metrics import accuracy_score, f1_score, recall_score
 from torch.utils.data import DataLoader, TensorDataset
 
 # =============================================================================
-# Configuration (MyoAudit Phase 2 — Nested LOSO with Warmup & Boundaries CSV)
+# Configuration (MyoAudit Phase 2 — Nested LOSO + Controlled Pretrain Ablation)
 # =============================================================================
 NPY_DIR = Path("data/processed/filtered_npy")
 BOUNDARIES_CSV = Path("results/CSV/multisubject_trial_boundaries.csv")
 
-SUMMARY_CSV = Path("results/CSV/tinymyo_trial_level_loso_audited.csv")
-TRIAL_PREDS_CSV = Path("results/CSV/tinymyo_trial_predictions_audited.csv")
-MANIFEST_PATH = Path("results/myoaudit_phase2_tinymyo/result_manifest.json")
+BASE_SUMMARY_CSV = Path("results/CSV/tinymyo_trial_level_loso_audited.csv")
+BASE_TRIAL_PREDS_CSV = Path("results/CSV/tinymyo_trial_predictions_audited.csv")
+BASE_MANIFEST_PATH = Path("results/myoaudit_phase2_tinymyo/result_manifest.json")
 
 SUBJECTS = [1, 2, 3, 4, 5]
 NUM_CLASSES = 17
@@ -34,6 +35,7 @@ EPOCHS = 18
 WARMUP_EPOCHS = 5      # Prevents early halting at epoch 2 (seen in S1/S2)
 PATIENCE = 6           # Early stop if inner-val doesn't improve after warmup
 LR = 1e-3
+ENCODER_LR = 1e-4      # Lower LR for pretrained encoder in full_ft mode
 SEED = 42
 PHASE1_RF_TRIAL_ACC = 0.2902
 HARD_CLASSES = ["M3", "M4", "M5", "M8"]
@@ -50,7 +52,7 @@ def set_seed(seed: int = 42):
 
 
 def sha256_file(path: Path) -> str:
-    if not path.exists():
+    if not path or not path.exists():
         return "MISSING"
     h = hashlib.sha256()
     with open(path, "rb") as f:
@@ -85,6 +87,16 @@ def find_col(df: pd.DataFrame, candidates):
         if cand.lower() in lower_map:
             return lower_map[cand.lower()]
     raise KeyError(f"None of {candidates} found in {BOUNDARIES_CSV}. Available: {list(df.columns)}")
+
+
+def output_paths_for_mode(mode: str):
+    """Keep original filenames for scratch; suffix linear_probe / full_ft so baseline is preserved."""
+    if mode == "scratch":
+        return BASE_SUMMARY_CSV, BASE_TRIAL_PREDS_CSV, BASE_MANIFEST_PATH
+    summary = BASE_SUMMARY_CSV.with_name(f"{BASE_SUMMARY_CSV.stem}_{mode}{BASE_SUMMARY_CSV.suffix}")
+    preds = BASE_TRIAL_PREDS_CSV.with_name(f"{BASE_TRIAL_PREDS_CSV.stem}_{mode}{BASE_TRIAL_PREDS_CSV.suffix}")
+    manifest = BASE_MANIFEST_PATH.with_name(f"{BASE_MANIFEST_PATH.stem}_{mode}{BASE_MANIFEST_PATH.suffix}")
+    return summary, preds, manifest
 
 
 # =============================================================================
@@ -182,6 +194,64 @@ class TinyMyoNet(nn.Module):
         return self.head(z.mean(dim=1))
 
 
+def load_pretrained_encoder(model: TinyMyoNet, ckpt_path: Path, device: torch.device):
+    """Load encoder weights from a checkpoint while resetting/skipping the classifier head."""
+    raw = torch.load(ckpt_path, map_location=device)
+    if isinstance(raw, dict):
+        if "state_dict" in raw:
+            state_dict = raw["state_dict"]
+        elif "model_state_dict" in raw:
+            state_dict = raw["model_state_dict"]
+        elif "model" in raw and isinstance(raw["model"], dict):
+            state_dict = raw["model"]
+        else:
+            state_dict = raw
+    else:
+        raise ValueError(f"Unsupported checkpoint format in {ckpt_path}")
+
+    # Strip common wrapper prefixes and drop classifier head weights
+    cleaned = {}
+    for k, v in state_dict.items():
+        k_clean = k.replace("module.", "")
+        if k_clean.startswith("head."):
+            continue
+        cleaned[k_clean] = v
+
+    missing, unexpected = model.load_state_dict(cleaned, strict=False)
+    print(f"    Loaded pretrained encoder from {ckpt_path} "
+          f"(missing={len(missing)}, unexpected={len(unexpected)})")
+
+
+def build_optimizer(model: TinyMyoNet, mode: str, head_lr: float, encoder_lr: float):
+    """Configure frozen/trainable parameters and optimizer based on ablation mode."""
+    if mode == "linear_probe":
+        for name, param in model.named_parameters():
+            param.requires_grad = name.startswith("head.")
+        trainable = [p for p in model.parameters() if p.requires_grad]
+        return torch.optim.AdamW(trainable, lr=head_lr, weight_decay=1e-2)
+
+    if mode == "full_ft":
+        encoder_params, head_params = [], []
+        for name, param in model.named_parameters():
+            param.requires_grad = True
+            if name.startswith("head."):
+                head_params.append(param)
+            else:
+                encoder_params.append(param)
+        return torch.optim.AdamW(
+            [
+                {"params": encoder_params, "lr": encoder_lr},
+                {"params": head_params, "lr": head_lr},
+            ],
+            weight_decay=1e-2,
+        )
+
+    # scratch (baseline)
+    for param in model.parameters():
+        param.requires_grad = True
+    return torch.optim.AdamW(model.parameters(), lr=head_lr, weight_decay=1e-2)
+
+
 # =============================================================================
 # Evaluation & Trial-Level Majority Voting
 # =============================================================================
@@ -211,10 +281,40 @@ def aggregate_trials(y_true_win, y_pred_win, trial_ids):
 # =============================================================================
 # Main Nested LOSO Audit Loop
 # =============================================================================
+def parse_args():
+    parser = argparse.ArgumentParser(description="MyoAudit Phase 2 — Nested LOSO + Ablation")
+    parser.add_argument(
+        "--mode",
+        choices=["scratch", "linear_probe", "full_ft"],
+        default="scratch",
+        help="Training mode: scratch (baseline), linear_probe (frozen encoder), full_ft (differential LR).",
+    )
+    parser.add_argument(
+        "--pretrained-ckpt",
+        type=Path,
+        default=None,
+        help="Optional path to pretrained TinyMyo encoder checkpoint (.pt/.pth).",
+    )
+    parser.add_argument("--head-lr", type=float, default=LR, help="Learning rate for classifier head.")
+    parser.add_argument("--encoder-lr", type=float, default=ENCODER_LR, help="Learning rate for encoder (full_ft).")
+    parser.add_argument("--epochs", type=int, default=EPOCHS, help="Max epochs per fold.")
+    parser.add_argument("--seed", type=int, default=SEED, help="Random seed.")
+    return parser.parse_args()
+
+
 def main():
-    set_seed(SEED)
+    args = parse_args()
+    set_seed(args.seed)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    print(f"Using device: {device}")
+
+    summary_csv, trial_preds_csv, manifest_path = output_paths_for_mode(args.mode)
+
+    if args.mode in ("linear_probe", "full_ft") and (args.pretrained_ckpt is None or not args.pretrained_ckpt.exists()):
+        raise FileNotFoundError(
+            f"Mode '{args.mode}' requires a valid --pretrained-ckpt path. Got: {args.pretrained_ckpt}"
+        )
+
+    print(f"Using device: {device} | Mode: {args.mode} | Pretrained: {args.pretrained_ckpt}")
 
     X, y, subjects, trial_ids, unique_labels = load_windows_with_trials()
     print(f"Loaded X={X.shape}, classes={len(unique_labels)}, subjects={SUBJECTS}\n")
@@ -229,7 +329,7 @@ def main():
         train_s = [s for s in SUBJECTS if s != test_s and s != inner_val_s]
         assert test_s not in train_s and test_s != inner_val_s, "Zero-leakage assertion failed!"
 
-        print(f"=== LOSO Fold: TEST=S{test_s} | INNER_VAL=S{inner_val_s} | TRAIN={train_s} ===")
+        print(f"=== LOSO Fold: TEST=S{test_s} | INNER_VAL=S{inner_val_s} | TRAIN={train_s} | MODE={args.mode} ===")
         t0 = time.time()
 
         tr_mask = np.isin(subjects, train_s)
@@ -241,9 +341,12 @@ def main():
             batch_size=BATCH_SIZE, shuffle=True, drop_last=False
         )
 
-        set_seed(SEED + test_s)
+        set_seed(args.seed + test_s)
         model = TinyMyoNet(in_channels=X.shape[1], num_classes=NUM_CLASSES).to(device)
-        optimizer = torch.optim.AdamW(model.parameters(), lr=LR, weight_decay=1e-2)
+        if args.mode in ("linear_probe", "full_ft"):
+            load_pretrained_encoder(model, args.pretrained_ckpt, device)
+
+        optimizer = build_optimizer(model, args.mode, args.head_lr, args.encoder_lr)
         criterion = nn.CrossEntropyLoss()
 
         best_val_acc = -1.0
@@ -251,8 +354,12 @@ def main():
         best_state = None
         no_improve = 0
 
-        for epoch in range(1, EPOCHS + 1):
+        for epoch in range(1, args.epochs + 1):
             model.train()
+            if args.mode == "linear_probe":
+                model.patch_embed.eval()
+                model.transformer.eval()
+
             for xb, yb in train_loader:
                 xb, yb = xb.to(device), yb.to(device)
                 optimizer.zero_grad()
@@ -276,7 +383,7 @@ def main():
                         break
 
         if best_state is None:
-            best_epoch = EPOCHS
+            best_epoch = args.epochs
             best_state = {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
 
         model.load_state_dict({k: v.to(device) for k, v in best_state.items()})
@@ -291,6 +398,7 @@ def main():
 
         for tid, yt, yp in zip(tids, yt_t, yp_t):
             trial_pred_rows.append({
+                "mode": args.mode,
                 "test_subject": f"S{test_s}",
                 "inner_val_subject": f"S{inner_val_s}",
                 "best_epoch_inner_val": best_epoch,
@@ -300,7 +408,7 @@ def main():
                 "correct": int(yt == yp),
             })
 
-        rng = np.random.default_rng(SEED + test_s)
+        rng = np.random.default_rng(args.seed + test_s)
         perm = rng.permutation(X.shape[1])
         X_shuf = X[te_mask][:, perm, :]
         shuf_win_preds = predict_windows(model, X_shuf, device)
@@ -313,6 +421,7 @@ def main():
               f"shuf={shuf_acc:.2%} [{elapsed}s]")
 
         fold_rows.append({
+            "mode": args.mode,
             "test_subject": f"S{test_s}",
             "inner_val_subject": f"S{inner_val_s}",
             "best_epoch_inner_val": best_epoch,
@@ -345,21 +454,21 @@ def main():
     per_class_recall = {f"M{i+1}": round(float(recalls[i]), 4) for i in range(NUM_CLASSES)}
     hard_recalls = {c: per_class_recall[c] for c in HARD_CLASSES}
 
-    SUMMARY_CSV.parent.mkdir(parents=True, exist_ok=True)
-    with open(SUMMARY_CSV, "w", newline="", encoding="utf-8") as f:
+    summary_csv.parent.mkdir(parents=True, exist_ok=True)
+    with open(summary_csv, "w", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(
             f,
-            fieldnames=["test_subject", "inner_val_subject", "best_epoch_inner_val",
+            fieldnames=["mode", "test_subject", "inner_val_subject", "best_epoch_inner_val",
                         "win_acc", "win_f1", "trial_acc", "trial_f1",
                         "shuffled_control_acc", "seconds"],
         )
         writer.writeheader()
         writer.writerows(fold_rows)
 
-    with open(TRIAL_PREDS_CSV, "w", newline="", encoding="utf-8") as f:
+    with open(trial_preds_csv, "w", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(
             f,
-            fieldnames=["test_subject", "inner_val_subject", "best_epoch_inner_val",
+            fieldnames=["mode", "test_subject", "inner_val_subject", "best_epoch_inner_val",
                         "trial_id", "y_true", "y_pred", "correct"],
         )
         writer.writeheader()
@@ -367,7 +476,7 @@ def main():
 
     manifest = {
         "project": "MyoAudit",
-        "phase": "Phase 2 - Audited TinyMyo Trial-Level LOSO (Warmup + Per-Trial Export)",
+        "phase": f"Phase 2 - Audited TinyMyo Trial-Level LOSO ({args.mode})",
         "timestamp_utc": datetime.now(timezone.utc).isoformat(),
         "environment": {
             "python": platform.python_version(),
@@ -379,13 +488,18 @@ def main():
             "boundaries_sha256": sha256_file(BOUNDARIES_CSV),
         },
         "protocol": {
+            "mode": args.mode,
+            "pretrained_ckpt": str(args.pretrained_ckpt) if args.pretrained_ckpt else None,
+            "pretrained_sha256": sha256_file(args.pretrained_ckpt) if args.pretrained_ckpt else None,
+            "head_lr": args.head_lr,
+            "encoder_lr": args.encoder_lr if args.mode == "full_ft" else (0.0 if args.mode == "linear_probe" else args.head_lr),
             "split_strategy": "Nested LOSO (inner validation subject for early stopping)",
             "zero_leakage_assertion": "PASSED",
             "scaling": "Per-subject Z-score normalization",
-            "epochs": EPOCHS,
+            "epochs": args.epochs,
             "warmup_epochs": WARMUP_EPOCHS,
             "patience": PATIENCE,
-            "seed": SEED,
+            "seed": args.seed,
         },
         "metrics": {
             "overall_trial_accuracy": round(overall_acc, 4),
@@ -401,21 +515,21 @@ def main():
         "folds": fold_rows,
     }
 
-    MANIFEST_PATH.parent.mkdir(parents=True, exist_ok=True)
-    with open(MANIFEST_PATH, "w", encoding="utf-8") as f:
+    manifest_path.parent.mkdir(parents=True, exist_ok=True)
+    with open(manifest_path, "w", encoding="utf-8") as f:
         json.dump(manifest, f, indent=2)
 
     print("\n" + "=" * 65)
-    print("MyoAudit Phase 2 — Audited TinyMyo LOSO Complete")
+    print(f"MyoAudit Phase 2 — Audited TinyMyo LOSO Complete ({args.mode})")
     print("=" * 65)
     print(f"Trial Accuracy   : {overall_acc:.2%}  (Wilson 95% CI: [{ci_low:.2%}, {ci_high:.2%}])")
     print(f"Trial Macro-F1   : {overall_f1:.2%}")
     print(f"Delta vs Phase 1 : {delta_pp:+.2f} pp (vs {PHASE1_RF_TRIAL_ACC:.2%})")
     print(f"Hard Classes     : {hard_recalls}")
     print(f"Shuffle Control  : {mean_shuf:.2%}  (chance = {chance:.2%}) -> {'PASSED' if neg_passed else 'FAILED'}")
-    print(f"Summary CSV      : {SUMMARY_CSV}")
-    print(f"Per-Trial CSV    : {TRIAL_PREDS_CSV} ({n_trials} trials)")
-    print(f"Manifest saved   : {MANIFEST_PATH}")
+    print(f"Summary CSV      : {summary_csv}")
+    print(f"Per-Trial CSV    : {trial_preds_csv} ({n_trials} trials)")
+    print(f"Manifest saved   : {manifest_path}")
     print("=" * 65)
 
 
