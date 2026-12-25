@@ -8,7 +8,7 @@
 
 This research project analyses surface Electromyography (sEMG) signals, recognizes hand and arm movements using machine learning and deep learning, and visualizes musculoskeletal kinematics using **OpenSim 4.6 (`Arm26`)**.
 
-Using a five-subject subset of **NinaPro **DB2****, the pipeline covers signal filtering, trial segmentation, feature extraction, statistical analysis, **zero-leakage Nested Leave-One-Subject-Out (**LOSO**)** evaluation with a `TinyMyo`-inspired Transformer (`PyTorch`), channel-shuffle negative controls, **SHA**-**256** dataset provenance manifests, and automated export of smooth `.mot` trajectories into OpenSim `Arm26`.
+Using a five-subject subset of **NinaPro **DB2\***\*, the pipeline covers signal filtering, trial segmentation, feature extraction, statistical analysis, **zero-leakage Nested Leave-One-Subject-Out (**LOSO**)** evaluation with a `TinyMyo`-inspired Transformer (`PyTorch`), channel-shuffle negative controls, **SHA**-**256\*\* dataset provenance manifests, and automated export of smooth `.mot` trajectories into OpenSim `Arm26`.
 
 ---
 
@@ -19,7 +19,7 @@ Using a five-subject subset of **NinaPro **DB2****, the pipeline covers signal f
 - Extract trial-level features (**RMS**, **MAV**) and sliding-window representations.
 - Study hand movement patterns using statistical analysis and significance testing.
 - Develop and benchmark baseline ML and deep learning (`TinyMyo`) models for movement classification.
-- Enforce **zero-leakage Nested **LOSO**** evaluation with inner-validation early stopping and negative controls.
+- Enforce **zero-leakage Nested **LOSO\*\*\*\* evaluation with inner-validation early stopping and negative controls.
 - Diagnose cross-subject failure modes via per-trial confusion matrix and error analysis.
 - Visualize audited movement classes in **OpenSim 4.6 (`Arm26`)** via smooth, cosine-ramped `.mot` files.
 
@@ -31,15 +31,15 @@ Using a five-subject subset of **NinaPro **DB2****, the pipeline covers signal f
 
 ### Current experimental subset
 
-| Parameter | Configuration |
-| :--- | ---: |
-| Subjects | 5 (`S1–S5`) |
-| EMG channels | 12 |
-| Movement labels | 17 (`M1–M17`) |
-| Repetitions per movement | 6 |
-| Sampling frequency | 2000 Hz |
-| Total trials | 510 |
-| Sliding windows (`400` samples, `STEP_SIZE=100`) | 41,927 |
+| Parameter                                        | Configuration |
+| :----------------------------------------------- | ------------: |
+| Subjects                                         |   5 (`S1–S5`) |
+| EMG channels                                     |            12 |
+| Movement labels                                  | 17 (`M1–M17`) |
+| Repetitions per movement                         |             6 |
+| Sampling frequency                               |       2000 Hz |
+| Total trials                                     |           510 |
+| Sliding windows (`400` samples, `STEP_SIZE=100`) |        41,927 |
 
 - **Boundaries provenance **SHA**-**256** (`results/**CSV**/multisubject_trial_boundaries.csv`):**  
   `f88dbe231d7c626d9d39162048aa610de4282caacf4e1ad403771e439d362afb`
@@ -65,10 +65,10 @@ The full NinaPro **DB2** dataset contains additional subjects and movement recor
 
 - **Baseline ML:** Trial-level **LOSO** across `Dummy`, `Logistic Regression`, `**KNN**`, `**SVM** (**RBF**)`, and `Random Forest`.
 - **Deep Learning (`src/04_tinymyo/eval_trial_level_loso.py`):**
-    - **Strict zero-leakage Nested **LOSO**:** One subject held out for testing (`**TEST**`), one separate subject used exclusively for early stopping (`INNER_VAL`), and the remaining three subjects used for training (`**TRAIN**`).
-    - **Trial-level majority voting** across sliding windows (`(12, **400**)` with `STEP_SIZE=**100**`).
-    - **Channel-shuffle negative control** (`**PASSED**` when shuffled accuracy drops well below true accuracy and near `5.88%` chance).
-    - **Automated provenance:** Outputs **SHA**-**256** `result_manifest.json`, per-subject summary **CSV**, and ****510** per-trial `(y_true, y_pred)` predictions**.
+  - **Strict zero-leakage Nested **LOSO**:** One subject held out for testing (`**TEST**`), one separate subject used exclusively for early stopping (`INNER_VAL`), and the remaining three subjects used for training (`**TRAIN**`).
+  - **Trial-level majority voting** across sliding windows (`(12, **400**)` with `STEP_SIZE=**100**`).
+  - **Channel-shuffle negative control** (`**PASSED**` when shuffled accuracy drops well below true accuracy and near `5.88%` chance).
+  - **Automated provenance:** Outputs **SHA**-**256** `result_manifest.json`, per-subject summary **CSV**, and \***\*510** per-trial `(y_true, y_pred)` predictions\*\*.
 
 ### 4.4 Error Analysis (`src/04_tinymyo/analyze_trial_errors.py`)
 
@@ -84,17 +84,17 @@ The full NinaPro **DB2** dataset contains additional subjects and movement recor
 
 ## 5. Technologies and Tools
 
-| Technology | Application |
-| :--- | :--- |
-| Python | Research implementation |
-| NumPy / Pandas | Numerical computation and dataset processing |
-| SciPy / Statsmodels | Signal processing and statistical analysis |
-| Scikit-learn | Baseline ML models and evaluation metrics |
-| **PyTorch (CUDA / T4 GPU)** | **`TinyMyo` Transformer training and Nested LOSO evaluation** |
-| Matplotlib | Confusion matrices and diagnostic plots |
-| **OpenSim 4.6** | **Musculoskeletal `Arm26` simulation and `.mot` verification** |
-| Google Colab & Drive | GPU execution and persistent manifest backup |
-| Git and GitHub | Version control |
+| Technology                  | Application                                                    |
+| :-------------------------- | :------------------------------------------------------------- |
+| Python                      | Research implementation                                        |
+| NumPy / Pandas              | Numerical computation and dataset processing                   |
+| SciPy / Statsmodels         | Signal processing and statistical analysis                     |
+| Scikit-learn                | Baseline ML models and evaluation metrics                      |
+| **PyTorch (CUDA / T4 GPU)** | **`TinyMyo` Transformer training and Nested LOSO evaluation**  |
+| Matplotlib                  | Confusion matrices and diagnostic plots                        |
+| **OpenSim 4.6**             | **Musculoskeletal `Arm26` simulation and `.mot` verification** |
+| Google Colab & Drive        | GPU execution and persistent manifest backup                   |
+| Git and GitHub              | Version control                                                |
 
 ### Planned Technologies
 
@@ -123,30 +123,30 @@ The full NinaPro **DB2** dataset contains additional subjects and movement recor
 
 ### 7.1 Phase 1 — Random Forest Baseline (5-Subject LOSO)
 
-| Feature set | Model | Mean Accuracy | Mean Macro-F1 |
-| :--- | :--- | ---: | ---: |
-| RMS only (12 features) | Random Forest | 28.04% | 19.95% |
-| MAV only (12 features) | Random Forest | 27.45% | 21.32% |
-| **RMS + MAV (24 features)** | **Random Forest** | **28.63%** | **21.13%** |
+| Feature set                 | Model             | Mean Accuracy | Mean Macro-F1 |
+| :-------------------------- | :---------------- | ------------: | ------------: |
+| RMS only (12 features)      | Random Forest     |        28.04% |        19.95% |
+| MAV only (12 features)      | Random Forest     |        27.45% |        21.32% |
+| **RMS + MAV (24 features)** | **Random Forest** |    **28.63%** |    **21.13%** |
 
-*(Phase 1 reference trial accuracy used in automated manifest delta: `29.02%`.)*
+_(Phase 1 reference trial accuracy used in automated manifest delta: `29.02%`.)_
 
 ### 7.2 Phase 2 — Audited `TinyMyo` Nested LOSO (`S1–S5`, `41,927` windows)
 
-| Experiment | Trial Accuracy | Wilson 95% CI | Macro-F1 | Shuffle Control (chance = 5.88%) | Key Finding |
-| :--- | :---: | :---: | :---: | :---: | :--- |
-| **Phase 2a: TinyMyo (no warmup)** | **29.80%** | `[26.00%, 33.91%]` | **26.38%** | `9.02%` (PASSED) | `+0.78 pp` vs. Phase 1 (`29.02%`); `S1`/`S2` halted at ep 2 |
-| **Phase 2b: TinyMyo (5-epoch warmup)** | 28.24% | `[24.50%, 32.29%]` | 23.65% | `7.06%` (PASSED) | Saved **510 per-trial `(y_true, y_pred)` rows**; improved `S3` (`18.63% → 20.59%`), mild overfitting on `S1`/`S4` with 3 training subjects |
+| Experiment                             | Trial Accuracy |   Wilson 95% CI    |  Macro-F1  | Shuffle Control (chance = 5.88%) | Key Finding                                                                                                                                |
+| :------------------------------------- | :------------: | :----------------: | :--------: | :------------------------------: | :----------------------------------------------------------------------------------------------------------------------------------------- |
+| **Phase 2a: TinyMyo (no warmup)**      |   **29.80%**   | `[26.00%, 33.91%]` | **26.38%** |         `9.02%` (PASSED)         | `+0.78 pp` vs. Phase 1 (`29.02%`); `S1`/`S2` halted at ep 2                                                                                |
+| **Phase 2b: TinyMyo (5-epoch warmup)** |     28.24%     | `[24.50%, 32.29%]` |   23.65%   |         `7.06%` (PASSED)         | Saved **510 per-trial `(y_true, y_pred)` rows**; improved `S3` (`18.63% → 20.59%`), mild overfitting on `S1`/`S4` with 3 training subjects |
 
 #### Per-Subject Breakdown (Phase 2a — No Warmup)
 
 | Test Subject | Inner Val | Best Epoch | Window Acc | Trial Acc | Trial Macro-F1 | Shuffle Control |
-| :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| S1 | S2 | 2 | 23.68% | 34.31% | 27.22% | 9.80% |
-| S2 | S1 | 2 | 22.21% | 32.35% | 24.46% | 11.76% |
-| S3 | S1 | 5 | 17.42% | 18.63% | 15.01% | 9.80% |
-| S4 | S1 | 4 | 17.73% | 34.31% | 31.71% | 8.82% |
-| S5 | S1 | 15 | 23.40% | 29.41% | 21.18% | 4.90% |
+| :----------: | :-------: | :--------: | :--------: | :-------: | :------------: | :-------------: |
+|      S1      |    S2     |     2      |   23.68%   |  34.31%   |     27.22%     |      9.80%      |
+|      S2      |    S1     |     2      |   22.21%   |  32.35%   |     24.46%     |     11.76%      |
+|      S3      |    S1     |     5      |   17.42%   |  18.63%   |     15.01%     |      9.80%      |
+|      S4      |    S1     |     4      |   17.73%   |  34.31%   |     31.71%     |      8.82%      |
+|      S5      |    S1     |     15     |   23.40%   |  29.41%   |     21.18%     |      4.90%      |
 
 ### 7.3 Error Analysis (510 Audited Trials — Phase 2b)
 
@@ -169,17 +169,17 @@ Full table: `results/**CSV**/top_confused_pairs.csv`
 
 Three elbow/shoulder classes are exported from the audited manifest into smooth, cosine-ramped `.mot` trajectories (`3.00 s` duration, `100 Hz`, `301` rows, peak at `t = 1.50 s`) linked via `results/opensim_mot_audited/opensim_export_manifest.json`:
 
-| Movement | Audited Recall (Phase 2b) | `r_shoulder_elev` | `r_elbow_flex` | Motion File |
-| :--- | :---: | :---: | :---: | :--- |
-| **`M13`** (elbow flexion) | `53.3%` (`16/30`, F1 `0.59`) | `0° → 15.0° → 0°` | `0° → 90.0° → 0°` | `arm26_M13_elbow_flexion_audited.mot` |
+| Movement                         |  Audited Recall (Phase 2b)   | `r_shoulder_elev` |  `r_elbow_flex`   | Motion File                                  |
+| :------------------------------- | :--------------------------: | :---------------: | :---------------: | :------------------------------------------- |
+| **`M13`** (elbow flexion)        | `53.3%` (`16/30`, F1 `0.59`) | `0° → 15.0° → 0°` | `0° → 90.0° → 0°` | `arm26_M13_elbow_flexion_audited.mot`        |
 | **`M14`** (elbow pronation/flex) | `60.0%` (`18/30`, F1 `0.49`) | `0° → 20.0° → 0°` | `0° → 75.0° → 0°` | `arm26_M14_elbow_pronation_flex_audited.mot` |
 | **`M17`** (elbow extension hold) | `46.7%` (`14/30`, F1 `0.44`) | `0° → 10.0° → 0°` | `0° → 45.0° → 0°` | `arm26_M17_elbow_extension_hold_audited.mot` |
 
-*(Primary `M17` error mode: misclassified as `M12` in `8/30` trials and `M16` in `5/30` trials.)*
+_(Primary `M17` error mode: misclassified as `M12` in `8/30` trials and `M16` in `5/30` trials.)_
 
-| Movement | Joint Plot | Arm26 Animation |
-| :--- | :---: | :---: |
-| **`M13`** (elbow flexion) | ![M13 Plot](results/opensim_mot_audited/M13_elbow_flexion_audited.png) | [Watch M13 Video](results/opensim_mot_audited/arm26_M13_elbow_flexion_audited.mp4) |
+| Movement                         |                                  Joint Plot                                   |                                      Arm26 Animation                                      |
+| :------------------------------- | :---------------------------------------------------------------------------: | :---------------------------------------------------------------------------------------: |
+| **`M13`** (elbow flexion)        |    ![M13 Plot](results/opensim_mot_audited/M13_elbow_flexion_audited.png)     |    [Watch M13 Video](results/opensim_mot_audited/arm26_M13_elbow_flexion_audited.mp4)     |
 | **`M14`** (elbow pronation/flex) | ![M14 Plot](results/opensim_mot_audited/M14_elbow_pronation_flex_audited.png) | [Watch M14 Video](results/opensim_mot_audited/arm26_M14_elbow_pronation_flex_audited.mp4) |
 | **`M17`** (elbow extension hold) | ![M17 Plot](results/opensim_mot_audited/M17_elbow_extension_hold_audited.png) | [Watch M17 Video](results/opensim_mot_audited/arm26_M17_elbow_extension_hold_audited.mp4) |
 
@@ -189,19 +189,19 @@ Simulation outputs are model-based kinematic estimates and should not be interpr
 
 ## 9. Current Project Implementation Status
 
-| Research component | Status |
-| :--- | :--- |
-| Dataset inspection & filtering | Implemented |
-| Trial segmentation & boundaries SHA-256 | Implemented |
-| RMS / MAV extraction & statistical analysis | Implemented |
-| Trial-level baseline ML (LOSO) | Implemented |
-| Window-level `TinyMyo` (PyTorch, Nested LOSO) | Implemented |
-| Negative shuffle control & `result_manifest.json` | Implemented |
-| 510-trial confusion matrix & error analysis | Implemented |
-| OpenSim 4.6 `Arm26` `.mot` export & verification | Implemented |
-| Pretrained vs. scratch benchmark (`linear_probe` / `full_ft`) | Planned |
-| Per-trial true vs. predicted OpenSim comparison | Planned |
-| Interactive web platform (React / FastAPI / Three.js) | Planned |
+| Research component                                            | Status      |
+| :------------------------------------------------------------ | :---------- |
+| Dataset inspection & filtering                                | Implemented |
+| Trial segmentation & boundaries SHA-256                       | Implemented |
+| RMS / MAV extraction & statistical analysis                   | Implemented |
+| Trial-level baseline ML (LOSO)                                | Implemented |
+| Window-level `TinyMyo` (PyTorch, Nested LOSO)                 | Implemented |
+| Negative shuffle control & `result_manifest.json`             | Implemented |
+| 510-trial confusion matrix & error analysis                   | Implemented |
+| OpenSim 4.6 `Arm26` `.mot` export & verification              | Implemented |
+| Pretrained vs. scratch benchmark (`linear_probe` / `full_ft`) | Planned     |
+| Per-trial true vs. predicted OpenSim comparison               | Planned     |
+| Interactive web platform (React / FastAPI / Three.js)         | Planned     |
 
 ---
 
@@ -217,11 +217,6 @@ python src/04_tinymyo/analyze_trial_errors.py
 # 3. Export audited OpenSim 4.6 Arm26 .mot trajectories
 <<<<<<< HEAD
 python src/05_opensim/export_mot_files.py '''
-
----
-=======
-python src/05_opensim/export_mot_files.py 
->>>>>>> 471044c6b347ec1f12c1056004a1d1a68195cd87
 
 ```
 
