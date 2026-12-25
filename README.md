@@ -165,9 +165,9 @@ Full table: `results/**CSV**/top_confused_pairs.csv`
 
 ## 8. OpenSim 4.6 Musculoskeletal Analysis (`Arm26`)
 
-**Model:** `Arm26` (`BIClong`, `BICshort`, `TRIlong`, `TRIlat`, `TRImed`, `**BRA**`)
+**Model:** `Arm26` (`BIClong`, `BICshort`, `TRIlong`, `TRIlat`, `TRImed`, `BRA`)
 
-Three elbow/shoulder classes are exported from the audited manifest into smooth, cosine-ramped `.mot` trajectories (`3.00 s` duration, `**100** Hz`, `**301**` rows, peak at `t = 1.50 s`) linked via `results/opensim_mot_audited/opensim_export_manifest.json`:
+Three elbow/shoulder classes are exported from the audited manifest into smooth, cosine-ramped `.mot` trajectories (`3.00 s` duration, `100 Hz`, `301` rows, peak at `t = 1.50 s`) linked via `results/opensim_mot_audited/opensim_export_manifest.json`:
 
 | Movement | Audited Recall (Phase 2b) | `r_shoulder_elev` | `r_elbow_flex` | Motion File |
 | :--- | :---: | :---: | :---: | :--- |
@@ -175,11 +175,13 @@ Three elbow/shoulder classes are exported from the audited manifest into smooth,
 | **`M14`** (elbow pronation/flex) | `60.0%` (`18/30`, F1 `0.49`) | `0° → 20.0° → 0°` | `0° → 75.0° → 0°` | `arm26_M14_elbow_pronation_flex_audited.mot` |
 | **`M17`** (elbow extension hold) | `46.7%` (`14/30`, F1 `0.44`) | `0° → 10.0° → 0°` | `0° → 45.0° → 0°` | `arm26_M17_elbow_extension_hold_audited.mot` |
 
-*(Primary `**M17**` error mode: misclassified as `**M12**` in `8/30` trials and `**M16**` in `5/30` trials.)*
+*(Primary `M17` error mode: misclassified as `M12` in `8/30` trials and `M16` in `5/30` trials.)*
 
-| M13 | M14 | M17 |
-| :---: | :---: | :---: |
-| ![M13 Plot](results/opensim_mot_audited/M13_elbow_flexion_audited.png) | ![M14 Plot](results/opensim_mot_audited/M14_elbow_pronation_flex_audited.png) | ![M17 Plot](results/opensim_mot_audited/M17_elbow_extension_hold_audited.png) |
+| Movement | Joint Plot | Arm26 Animation |
+| :--- | :---: | :---: |
+| **`M13`** (elbow flexion) | ![M13 Plot](results/opensim_mot_audited/M13_elbow_flexion_audited.png) | [Watch M13 Video](results/opensim_mot_audited/arm26_M13_elbow_flexion_audited.mp4) |
+| **`M14`** (elbow pronation/flex) | ![M14 Plot](results/opensim_mot_audited/M14_elbow_pronation_flex_audited.png) | [Watch M14 Video](results/opensim_mot_audited/arm26_M14_elbow_pronation_flex_audited.mp4) |
+| **`M17`** (elbow extension hold) | ![M17 Plot](results/opensim_mot_audited/M17_elbow_extension_hold_audited.png) | [Watch M17 Video](results/opensim_mot_audited/arm26_M17_elbow_extension_hold_audited.mp4) |
 
 Simulation outputs are model-based kinematic estimates and should not be interpreted as direct biological force measurements.
 
