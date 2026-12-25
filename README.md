@@ -1,7 +1,8 @@
 # EMG-Based Hand Movement Recognition and OpenSim Analysis
 
-**Researcher:** Akash Madhavan **Project Status:** Audited End-to-End Prototype (MyoAudit Phase 2 Complete) **Repository Visibility:** public 
+**Researcher:** Akash Madhavan **Project Status:** Audited End-to-End Prototype (MyoAudit Phase 2 Complete) **Repository Visibility:** Public
 
+[Live Project Page](https://akashmadhavan-ai.github.io/EMG-Based-Hand-Movement-Recognition-and-OpenSim/) • [Source Code](https://github.com/akashmadhavan-ai/EMG-Based-Hand-Movement-Recognition-and-OpenSim)
 
 ---
 
