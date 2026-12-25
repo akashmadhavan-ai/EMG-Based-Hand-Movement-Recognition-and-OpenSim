@@ -185,6 +185,17 @@ _(Primary `M17` error mode: misclassified as `M12` in `8/30` trials and `M16` in
 
 Simulation outputs are model-based kinematic estimates and should not be interpreted as direct biological force measurements.
 
+### Error-to-Kinematics Case Study (`M17` → `M12`)
+
+To quantify the physical impact of the primary `M17` misclassification mode (`8/30` trials predicted as `M12`), a representative error pair is exported to `Arm26` `.mot` trajectories (`src/05_opensim/compare_true_vs_pred_opensim.py`):
+
+| Joint Coordinate | MAE | RMSE | Peak Error |
+| :--- | :---: | :---: | :---: |
+| `r_shoulder_elev` | `2.49°` | `3.06°` | `5.00°` |
+| `r_elbow_flex` | `9.97°` | `12.23°` | `20.00°` |
+
+![True M17 vs Predicted M12 Arm26 Comparison](results/opensim_mot_audited/M17_vs_M12_true_vs_pred_comparison.png)
+
 ---
 
 ## 9. Current Project Implementation Status
@@ -219,6 +230,7 @@ python src/04_tinymyo/analyze_trial_errors.py
 python src/05_opensim/export_mot_files.py '''
 
 ```
+
 ---
 
 ### Research Limitations
