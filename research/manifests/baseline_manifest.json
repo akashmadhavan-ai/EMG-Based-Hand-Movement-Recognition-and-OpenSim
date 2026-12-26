@@ -1,0 +1,18 @@
+{
+  "task": "TASK-P4-001",
+  "baseline_tag": "v1.0-5subj-baseline",
+  "frozen_utc": "2026-12-26T13:01:56.722295+00:00",
+  "stage2_summary_k3": {
+    "rf_trial_acc": 0.9164,
+    "tinymyo_trial_acc": 0.651,
+    "lda_trial_acc": 0.4392
+  },
+  "sha256": {
+    "results/CSV/multisubject_trial_boundaries.csv": "93aad30bdbe6b3bc02c2b330b3dfbd39754b7b1d53dc5aa7db311d7b7796a7f8",
+    "results/stage2_calibration_3plus1/calibration_raw_results.csv": "MISSING",
+    "results/stage2_calibration_3plus1/calibration_per_subject_mean.csv": "MISSING",
+    "results/stage2_calibration_3plus1/calibration_manifest.json": "MISSING",
+    "src/04_tinymyo/eval_calibration_3plus1.py": "493e7cf09e8bfb6cf1abd91dc1057f5cb038e66c4d185d6e431f3b245d2b8228",
+    "app/single_trial_inspector.py": "0960c0de497b80e901ddd593bf9312117426e2e67bee61f70ce14f7d9c528768"
+  }
+}

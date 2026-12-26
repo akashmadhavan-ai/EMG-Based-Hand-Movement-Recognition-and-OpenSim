@@ -1,0 +1,15 @@
+﻿dataset_name: NinaPro DB2 (Exercise 1)
+official_url: https://ninapro.hevs.ch/instructions/DB2.html
+subset_subjects: [1, 2, 3, 4, 5]
+num_subjects: 5
+num_channels: 12
+num_classes: 17
+class_labels: [M1, M2, M3, M4, M5, M6, M7, M8, M9, M10, M11, M12, M13, M14, M15, M16, M17]
+repetitions_per_movement: 6
+sampling_rate_hz: 2000
+total_trials: 510
+total_windows: 41927
+boundaries_csv: results/CSV/multisubject_trial_boundaries.csv
+boundaries_sha256: f88dbe231d7c626d9d39162048aa610de4282caacf4e1ad403771e439d362afb
+label_map_module: config/ninapro_db2_e1_labels.py
+notes: Five-subject baseline freeze. Must not be interpreted as 40-subject subject-independent performance.
