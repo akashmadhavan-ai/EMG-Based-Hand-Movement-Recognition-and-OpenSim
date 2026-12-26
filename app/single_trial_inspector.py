@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from configs.ninapro_db2_e1_labels import NINAPRO_DB2_E1_LABELS, class_idx_to_name
+from config.ninapro_db2_e1_labels import NINAPRO_DB2_E1_LABELS, class_idx_to_name
 
 # =============================================================================
 # Config (Matches Stage 2 Protocol)
