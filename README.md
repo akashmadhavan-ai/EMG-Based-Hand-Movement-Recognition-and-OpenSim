@@ -2,7 +2,6 @@
 
 **Researcher:** Akash Madhavan  
 **Project Status:** Stage 3 Complete (Calibration Study + Single-Trial Inspector Demo)  
-**Target Conference (Phase 4):** IEEE EMBC 2027  
 **Repository Visibility:** Public
 
 [Live Project Page](https://akashmadhavan-ai.github.io/EMG-Based-Hand-Movement-Recognition-and-OpenSim/) • [Source Code](https://github.com/akashmadhavan-ai/EMG-Based-Hand-Movement-Recognition-and-OpenSim)
@@ -120,40 +119,41 @@ python src/04_tinymyo/eval_trial_level_loso.py
 python src/04_tinymyo/analyze_trial_errors.py   
 ```
 
-## 8. Research Gap Analysis & Phase 4 Roadmap (IEEE EMBC 2027)
+## 8. Research Gap Analysis & Phase 4 Roadmap
 
 **Proposed Title:** *"Cross-Subject Surface Electromyography-Based Hand Movement Recognition: Subject Diversity, Representation Learning, and Few-Shot Calibration"*
 
-### Track A — IEEE EMBC 2027 (Active Research Focus)
-
+### Track A — Active Research Focus
 Core questions: **(RQ1)** How does training-subject diversity (`5 → 10 → 20 → 39` subjects) affect subject-independent performance? **(RQ2)** Can deep learning/self-supervised representations beat classical feature engineering? **(RQ3)** How much does `k = 1..3` subject-specific calibration help across all 40 subjects? *(Primary metric locked before experiments: **Macro-F1**.)*
 
-| **Milestone / Gap** | **Focus** | **Priority** |
-| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ------------ |
+| Milestone / Gap | Focus | Priority |
+| :--- | :--- | :--- |
 | **M1 (`TASK-P4-001`)** | Phase 2 baseline audit, reconcile Phase 1 discrepancy (`28.63%` vs. `29.02%`), freeze configs (`research/configurations/*.yaml`) | Critical |
 | **M2 (`GAP-001`)** | Expand from 5 subjects to all **40 NinaPro DB2 subjects** (`EXP-001..004` scaling curve) | Critical |
 | **M3–M4 (`GAP-002`, `GAP-003`)** | Feature ablations (`RMS+MAV`, Hudgins TD, MDF/MNF, time-frequency) & window ablations (`100–400 ms`) | High |
 | **M5 (`GAP-004`)** | 40-subject calibration expansion (`k = 0..3` on fixed reps `{4, 5, 6}`) | Very High |
 | **M6 (`GAP-005`)** | Conditional SSL pretraining (RMS-envelope, STFT, contrastive) with random-frozen-encoder control | High |
 | **M7 (`GAP-006..008`)** | Paired Wilcoxon signed-rank tests, 95% CIs, ECE/Brier confidence calibration, CPU/GPU latency | Critical |
-| **M8** | Paper drafting and reproducible artifact bundle | Critical |
+| **M8** | Research write-up and reproducible artifact bundle | Critical |
 
-### Track B — Post-EMBC ("Later")
-
+### Track B — Future Extensions ("Later")
 - **EMG-to-Kinematics (`GAP-009`):** Validate joint-angle regression against CyberGlove reference data and map to a full hand/arm model (`nishbo/ms_arm_and_hand`).
 - Explore lower-limb sEMG/musculoskeletal datasets and a decoupled interactive platform (React / Three.js / FastAPI).
 
+---
+
 ## 9. Implementation Status
 
-| **Component** | **Status** |
-| -------------------------------------------------------------------------- | ----------- |
+| Component | Status |
+| :--- | :--- |
 | Dataset inspection, `20–450 Hz` filtering & SHA-256 boundaries | Implemented |
 | Phase 1 & Phase 2 Nested LOSO + Shuffle Negative Controls | Implemented |
 | Stage 2 `3+1+1` Calibration (`k=0..3`, RF/TinyMyo/LDA, 3 seeds) | Implemented |
 | Stage 3 Streamlit Single-Trial Inspector (`app/single_trial_inspector.py`) | Implemented |
 | Archived OpenSim 4.6 `Arm26` `.mot` smoke-test assets | Archived |
 | **Phase 4 (`TASK-P4-001`):** Baseline audit & frozen YAML configs | Next |
-| **Phase 4 (`M2–M8`):** 40-subject expansion for IEEE EMBC 2027 | Planned |
+| **Phase 4 (`M2–M8`):** 40-subject expansion & statistical validation | Planned |
+
 
 ## Researcher
 
