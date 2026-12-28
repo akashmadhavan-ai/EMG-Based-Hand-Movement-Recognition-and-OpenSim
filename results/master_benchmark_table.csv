@@ -1,0 +1,15 @@
+Section,Condition,Macro_F1_Mean,Macro_F1_Std,Trial_Acc_Mean
+Progression (M3-M7),M3: RF (0-shot),0.3180,0.1319,
+Progression (M3-M7),M4: XGBoost (0-shot),0.3343,0.1064,
+Progression (M3-M7),M5: XGB SubjZ (0-shot),0.4993,0.1427,0.5306
+Progression (M3-M7),M5: XGB (1-trial),0.6035,0.1578,0.6412
+Progression (M3-M7),M5: XGB (2-trial),0.6892,0.1343,0.7224
+Progression (M3-M7),M6: 1D-CNN (0-shot),0.4589,0.1306,0.5196
+Progression (M3-M7),M7: 1D-CNN (1-trial),0.8203,0.0816,0.8338
+Progression (M3-M7),M7: 1D-CNN (2-trial),0.8864,0.0596,0.8952
+"Robustness (M8, 1D-CNN 2-trial)",M8: clean,0.8750,0.0624,0.8879
+"Robustness (M8, 1D-CNN 2-trial)",M8: drop_1ch,0.8523,0.0952,0.8658
+"Robustness (M8, 1D-CNN 2-trial)",M8: gauss_snr_10db,0.8387,0.0666,0.8548
+"Robustness (M8, 1D-CNN 2-trial)",M8: drop_2ch,0.8037,0.0998,0.8217
+"Robustness (M8, 1D-CNN 2-trial)",M8: powerline_50hz,0.7724,0.0734,0.7978
+"Robustness (M8, 1D-CNN 2-trial)",M8: gauss_snr_0db,0.1547,0.1029,0.2353

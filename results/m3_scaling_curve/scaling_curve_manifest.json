@@ -1,0 +1,30 @@
+{
+  "milestone": "M3 (EXP-001..004) - Subject Diversity Scaling Curve",
+  "timestamp_utc": "2026-12-26T15:40:29.384825+00:00",
+  "primary_metric": "macro_f1",
+  "outer_test_subjects": [
+    "S1",
+    "S6",
+    "S11",
+    "S16",
+    "S21",
+    "S26",
+    "S31",
+    "S36"
+  ],
+  "train_sizes": [
+    5,
+    10,
+    20,
+    39
+  ],
+  "seeds": [
+    42,
+    43,
+    44
+  ],
+  "boundaries_sha256": "1c08964ac7a648f4b76df2c50819d103443eab0f11905ea724d0dccea1ed716e",
+  "raw_csv": "results\\m3_scaling_curve\\scaling_curve_raw.csv",
+  "summary_csv": "results\\m3_scaling_curve\\scaling_curve_summary.csv",
+  "plot_path": "results\\m3_scaling_curve\\scaling_curve_macro_f1.png"
+}
