@@ -1,0 +1,2 @@
+regime,macro_f1_mean,macro_f1_std,trial_acc_mean,trial_acc_std,balanced_acc_mean,balanced_acc_std
+2_trial_calib,0.6171994123570234,0.07336984595152958,0.6122007140880186,0.07398570929343061,0.625728980068354,0.07058299971553761
