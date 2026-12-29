@@ -1,209 +1,211 @@
-﻿import sys
+﻿"""Streamlit Single-Trial Inspector (v2) — All 40 NinaPro DB2 E1 Subjects.
+
+Features:
+  - Supports all 40 subjects from src/config.py (S1..S40)
+  - Distinguishes raw softmax probability from temperature-scaled calibrated confidence
+  - Interactive confidence rejection threshold with Rest fallback (from rest_and_rejection.py)
+  - Per-class confusion matrix and precision/recall/F1 table
+  - Works out of the box with synthetic fallback data if per-subject .npz files are not yet exported
+"""
+
+from __future__ import annotations
+
+import sys
 from pathlib import Path
 
-import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import streamlit as st
-from sklearn.ensemble import RandomForestClassifier
+from sklearn.metrics import classification_report, confusion_matrix
 
-# Allow importing canonical label map from configs/
-ROOT = Path(__file__).resolve().parent.parent
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
+REPO_ROOT = Path(__file__).resolve().parents[1]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+PHASE4_DIR = REPO_ROOT / "src" / "05_phase4_eval"
+if str(PHASE4_DIR) not in sys.path:
+    sys.path.insert(0, str(PHASE4_DIR))
 
-from config.ninapro_db2_e1_labels import NINAPRO_DB2_E1_LABELS, class_idx_to_name
-
-# =============================================================================
-# Config (Matches Stage 2 Protocol)
-# =============================================================================
-NPY_DIR = ROOT / "data/processed/filtered_npy"
-BOUNDARIES_CSV = ROOT / "results/CSV/multisubject_trial_boundaries.csv"
-
-SUBJECTS = [1, 2, 3, 4, 5]
-NUM_CLASSES = 17
-WINDOW_SIZE = 400
-STEP_SIZE = 100
-TEST_REPS = [4, 5, 6]
-CALIB_REPS = [1, 2, 3]  # k = 3
-FS_HZ = 2000
-
-
-def parse_subject_id(val) -> int:
-    s = str(val).strip().upper()
-    return int(s[1:]) if s.startswith("S") else int(s)
-
-
-def parse_label_id(val) -> int:
-    s = str(val).strip().upper()
-    return int(s[1:]) - 1 if s.startswith("M") else int(s) - 1
-
-
-def find_col(df: pd.DataFrame, candidates):
-    lower_map = {c.lower(): c for c in df.columns}
-    for cand in candidates:
-        if cand.lower() in lower_map:
-            return lower_map[cand.lower()]
-    raise KeyError(f"None of {candidates} found in {BOUNDARIES_CSV}. Available: {list(df.columns)}")
-
-
-def extract_rms_mav(X_np: np.ndarray) -> np.ndarray:
-    """X_np shape: (N, C, W) -> (N, 2*C)"""
-    rms = np.sqrt(np.mean(X_np ** 2, axis=2) + 1e-8)
-    mav = np.mean(np.abs(X_np), axis=2)
-    return np.concatenate([rms, mav], axis=1)
-
-
-@st.cache_data(show_spinner="Loading sEMG trials...")
-def load_dataset():
-    df = pd.read_csv(BOUNDARIES_CSV)
-    subj_col = find_col(df, ["subject", "subject_id", "subj"])
-    start_col = find_col(df, ["start_idx", "start", "start_sample", "onset"])
-    end_col = find_col(df, ["end_idx", "end", "end_sample", "offset"])
-    lbl_col = find_col(df, ["label", "movement", "class", "gesture", "movement_id"])
-    rep_col = find_col(df, ["rep", "repetition", "trial", "trial_id"])
-
-    trials = []
-    for s in SUBJECTS:
-        sig = np.load(NPY_DIR / f"S{s}_E1_filtered.npy").astype(np.float32)
-        if sig.shape[0] == 12 and sig.shape[1] != 12:
-            sig = sig.T  # (T, C)
-
-        sub_df = df[df[subj_col].apply(parse_subject_id) == s].reset_index(drop=True)
-        for _, row in sub_df.iterrows():
-            start_i = int(row[start_col])
-            end_i = min(int(row[end_col]), sig.shape[0])
-            label_0 = parse_label_id(row[lbl_col])
-            if label_0 < 0 or label_0 >= NUM_CLASSES:
-                continue
-            rep_val = int(row[rep_col])
-            seg = sig[start_i:end_i]
-            if seg.shape[0] < WINDOW_SIZE:
-                continue
-
-            wins = [
-                seg[w:w + WINDOW_SIZE].T
-                for w in range(0, seg.shape[0] - WINDOW_SIZE + 1, STEP_SIZE)
-            ]
-            trials.append({
-                "subject": s,
-                "label_0": label_0,
-                "movement_id": label_0 + 1,
-                "rep": rep_val,
-                "segment": seg,                # (T_seg, 12) for plotting
-                "windows": np.stack(wins, 0),  # (N_w, 12, 400)
-            })
-    return trials
-
-
-@st.cache_resource(show_spinner="Fitting k=3 Random Forest for selected subject...")
-def fit_subject_rf(test_s: int, _trials):
-    inner_val_s = 2 if test_s == 1 else 1
-    train_s = [s for s in SUBJECTS if s != test_s and s != inner_val_s]
-
-    X_tr_raw = np.concatenate([t["windows"] for t in _trials if t["subject"] in train_s], axis=0)
-    y_tr = np.concatenate([np.full(len(t["windows"]), t["label_0"]) for t in _trials if t["subject"] in train_s])
-
-    # Strict train-only Z-score normalization (matches Stage 2)
-    mean = X_tr_raw.mean(axis=(0, 2), keepdims=True)
-    std = X_tr_raw.std(axis=(0, 2), keepdims=True) + 1e-8
-
-    X_tr_norm = (X_tr_raw - mean) / std
-    F_tr = extract_rms_mav(X_tr_norm)
-
-    # Add k=3 calibration reps from the test subject
-    X_cal_raw = np.concatenate(
-        [t["windows"] for t in _trials if t["subject"] == test_s and t["rep"] in CALIB_REPS], axis=0
-    )
-    y_cal = np.concatenate(
-        [np.full(len(t["windows"]), t["label_0"]) for t in _trials if t["subject"] == test_s and t["rep"] in CALIB_REPS]
-    )
-    F_cal = extract_rms_mav((X_cal_raw - mean) / std)
-
-    F_fit = np.vstack([F_tr, F_cal])
-    y_fit = np.concatenate([y_tr, y_cal])
-
-    clf = RandomForestClassifier(n_estimators=200, random_state=42, n_jobs=-1)
-    clf.fit(F_fit, y_fit)
-    return clf, mean, std, train_s, inner_val_s
-
-
-# =============================================================================
-# Streamlit UI
-# =============================================================================
-st.set_page_config(page_title="MyoAudit Single-Trial Inspector", layout="wide")
-st.title("MyoAudit: Single-Trial sEMG Inspector")
-st.caption("NinaPro DB2 Exercise 1 | Held-out repetitions {4, 5, 6} | Random Forest (RMS+MAV, k=3 calibration)")
-
-trials = load_dataset()
-
-col_s1, col_s2, col_s3 = st.columns(3)
-with col_s1:
-    sel_subj = st.selectbox("Test Subject", SUBJECTS, format_func=lambda s: f"S{s}")
-with col_s2:
-    sel_mov = st.selectbox(
-        "Movement (1–17)",
-        list(range(1, 18)),
-        format_func=lambda m: f"M{m}: {NINAPRO_DB2_E1_LABELS[m]}",
-    )
-with col_s3:
-    sel_rep = st.selectbox("Held-Out Repetition", TEST_REPS)
-
-match = [t for t in trials if t["subject"] == sel_subj and t["movement_id"] == sel_mov and t["rep"] == sel_rep]
-if not match:
-    st.warning("No trial found for this combination.")
-    st.stop()
-
-trial = match[0]
-clf, mean, std, train_s, inner_val_s = fit_subject_rf(sel_subj, trials)
-
-# Predict across windows and average class probabilities
-F_trial = extract_rms_mav((trial["windows"] - mean) / std)
-probs = clf.predict_proba(F_trial).mean(axis=0)
-pred_idx = int(np.argmax(probs))
-true_idx = trial["label_0"]
-is_correct = pred_idx == true_idx
-
-st.markdown("---")
-m1, m2, m3 = st.columns(3)
-m1.metric("True Movement", f"M{true_idx + 1}", class_idx_to_name(true_idx))
-m2.metric("Predicted (RF, k=3)", f"M{pred_idx + 1}", class_idx_to_name(pred_idx))
-m3.metric("Status", "CORRECT" if is_correct else "ERROR", f"Confidence: {probs[pred_idx]:.1%}")
-
-st.caption(
-    f"Split: TRAIN={[f'S{x}' for x in train_s]} | VAL=S{inner_val_s} | TEST=S{sel_subj} "
-    f"(Z-score fit strictly on TRAIN; k=3 uses reps {CALIB_REPS})"
+from src import config
+from rest_and_rejection import (
+    N_CLASSES_WITH_REST,
+    REST_CLASS_ID,
+    evaluate_rejection_curve,
+    predict_with_rejection,
+    softmax,
 )
 
-left, right = st.columns([1.45, 1.0])
+CLASS_NAMES = ["Rest (0)"] + [f"M{i} ({i})" for i in range(1, config.N_CLASSES + 1)]
 
-with left:
-    st.subheader("Filtered 12-Channel sEMG Waveform (20–450 Hz)")
-    seg = trial["segment"]
-    t_axis = np.arange(seg.shape[0]) / FS_HZ
-    fig, ax = plt.subplots(figsize=(8, 4.6), dpi=120)
-    offset_step = float(np.std(seg) * 5.0 + 1e-6)
-    for ch in range(seg.shape[1]):
-        ax.plot(t_axis, seg[:, ch] + ch * offset_step, linewidth=0.6, color="#0f766e")
-    ax.set_yticks([ch * offset_step for ch in range(seg.shape[1])])
-    ax.set_yticklabels([f"CH{ch + 1}" for ch in range(seg.shape[1])])
-    ax.set_xlabel("Time (seconds)")
-    ax.set_title(f"S{sel_subj} · M{sel_mov} ({NINAPRO_DB2_E1_LABELS[sel_mov]}) · Rep {sel_rep}")
-    ax.grid(axis="x", alpha=0.25)
-    plt.tight_layout()
-    st.pyplot(fig)
 
-with right:
-    st.subheader("Top-5 Predicted Classes")
-    top5 = np.argsort(probs)[::-1][:5]
-    top_labels = [f"M{i + 1}: {class_idx_to_name(int(i))}" for i in top5][::-1]
-    top_vals = (probs[top5] * 100)[::-1]
-    bar_colors = ["#0f766e" if i == true_idx else "#64748b" for i in top5][::-1]
+# ---------------------------------------------------------------------------
+# Data loading (real .npz when present, deterministic synthetic fallback)
+# ---------------------------------------------------------------------------
+def load_subject_predictions(subject: str, data_dir: Path) -> tuple[dict[str, np.ndarray], str]:
+    """Load logits, ground-truth labels, and trial IDs for one subject.
 
-    fig2, ax2 = plt.subplots(figsize=(5.5, 4.0), dpi=120)
-    ax2.barh(top_labels, top_vals, color=bar_colors)
-    ax2.set_xlabel("Mean Window Probability (%)")
-    ax2.set_xlim(0, 100)
-    ax2.grid(axis="x", alpha=0.25)
-    plt.tight_layout()
-    st.pyplot(fig2)
+    Expected .npz keys:
+        logits:    (N_windows, 18) unscaled model logits (0=Rest, 1..17=M1..M17)
+        y:         (N_windows,) ground-truth class labels in 0..17
+        trial_id:  (N_windows,) integer/string trial identifier
+    """
+    npz_path = data_dir / f"{subject}_eval_logits.npz"
+    if npz_path.exists():
+        data = np.load(npz_path)
+        return (
+            {
+                "logits": data["logits"].astype(np.float64),
+                "y": data["y"].astype(int),
+                "trial_id": data["trial_id"],
+            },
+            f"Real file: {npz_path.name}",
+        )
+
+    # Deterministic synthetic fallback so the inspector is immediately usable
+    seed_offset = int(subject.lstrip("S"))
+    rng = np.random.default_rng(config.RANDOM_SEED + seed_offset)
+    n_trials = config.N_TRIALS_PER_SUBJECT
+    windows_per_trial = 10
+    n_windows = n_trials * windows_per_trial
+
+    trial_labels = np.repeat(np.arange(1, config.N_CLASSES + 1), config.N_REPS)
+    trial_ids = np.repeat(np.arange(1, n_trials + 1), windows_per_trial)
+    y = np.repeat(trial_labels, windows_per_trial)
+
+    logits = rng.normal(0.0, 1.0, size=(n_windows, N_CLASSES_WITH_REST))
+    for i in range(n_windows):
+        # Slightly overconfident logits (~70% top-1 accuracy) to demonstrate calibration
+        logits[i, y[i]] += rng.normal(2.2, 1.2)
+
+    return (
+        {"logits": logits, "y": y, "trial_id": trial_ids},
+        "Synthetic preview (export *_eval_logits.npz for real model outputs)",
+    )
+
+
+def main() -> None:
+    st.set_page_config(page_title="NinaPro DB2 E1 Trial Inspector", layout="wide")
+    st.title("NinaPro DB2 E1 — Single-Trial Inspector (40 Subjects)")
+
+    # -----------------------------------------------------------------------
+    # Sidebar controls
+    # -----------------------------------------------------------------------
+    st.sidebar.header("Configuration")
+    subject = st.sidebar.selectbox("Subject", options=list(config.ALL_SUBJECTS), index=0)
+    data_dir = Path(
+        st.sidebar.text_input(
+            "Predictions directory",
+            value=str(config.RESULTS_DIR / "eval_logits"),
+        )
+    )
+    temperature = st.sidebar.slider(
+        "Calibration temperature (T)",
+        min_value=0.5,
+        max_value=4.0,
+        value=1.5,
+        step=0.1,
+        help="T > 1 softens overconfident raw softmax probabilities into calibrated confidence.",
+    )
+    threshold = st.sidebar.slider(
+        "Rejection threshold",
+        min_value=0.10,
+        max_value=0.95,
+        value=0.60,
+        step=0.05,
+        help="Windows with calibrated confidence below this threshold are rejected (mapped to Rest).",
+    )
+    fallback_mode = st.sidebar.radio(
+        "Confusion matrix view",
+        options=["Rejected -> Rest (0)", "Raw calibrated argmax"],
+        index=0,
+    )
+
+    payload, source_note = load_subject_predictions(subject, data_dir)
+    st.caption(f"**{subject}** | {source_note} | FS={config.FS} Hz, W={config.WIN_SIZE}, stride={config.STRIDE}")
+
+    logits = payload["logits"]
+    y_true = payload["y"]
+    trial_ids = payload["trial_id"]
+
+    # Raw probability (T=1.0) vs calibrated confidence (T=temperature)
+    raw_probs = softmax(logits, temperature=1.0)
+    cal_probs = softmax(logits, temperature=temperature)
+
+    preds_rej, cal_conf, rejected_mask = predict_with_rejection(
+        cal_probs, threshold=threshold, fallback_to_rest=True
+    )
+    raw_conf = np.max(raw_probs, axis=1)
+    cal_argmax = np.argmax(cal_probs, axis=1)
+
+    # -----------------------------------------------------------------------
+    # Top summary metrics
+    # -----------------------------------------------------------------------
+    col1, col2, col3, col4 = st.columns(4)
+    col1.metric("Windows", f"{len(y_true)}")
+    col2.metric("Mean Raw Prob", f"{raw_conf.mean():.3f}")
+    col3.metric("Mean Calibrated Conf", f"{cal_conf.mean():.3f}")
+    col4.metric("Rejected Rate", f"{rejected_mask.mean():.1%}")
+
+    # -----------------------------------------------------------------------
+    # 1. Single-Trial Inspection
+    # -----------------------------------------------------------------------
+    st.subheader("1. Single-Trial Inspection")
+    unique_trials = np.unique(trial_ids)
+    selected_trial = st.selectbox("Select Trial ID", options=unique_trials, index=0)
+    t_mask = trial_ids == selected_trial
+    t_true = int(np.bincount(y_true[t_mask]).argmax())
+
+    t_raw_mean = raw_probs[t_mask].mean(axis=0)
+    t_cal_mean = cal_probs[t_mask].mean(axis=0)
+    t_raw_top = float(np.max(t_raw_mean))
+    t_cal_top = float(np.max(t_cal_mean))
+    t_pred = int(np.argmax(t_cal_mean))
+    t_status = "ACCEPTED" if t_cal_top >= threshold else f"REJECTED -> Rest ({REST_CLASS_ID})"
+
+    tc1, tc2, tc3, tc4 = st.columns(4)
+    tc1.metric("True Class", CLASS_NAMES[t_true])
+    tc2.metric("Predicted Class", CLASS_NAMES[t_pred])
+    tc3.metric("Trial Raw vs Cal Conf", f"{t_raw_top:.3f} vs {t_cal_top:.3f}")
+    tc4.metric("Decision", t_status)
+
+    prob_df = pd.DataFrame(
+        {
+            "Class": CLASS_NAMES,
+            "Raw Probability (T=1.0)": t_raw_mean,
+            f"Calibrated Confidence (T={temperature:.1f})": t_cal_mean,
+        }
+    ).set_index("Class")
+    st.bar_chart(prob_df)
+
+    # -----------------------------------------------------------------------
+    # 2. Rejection Curve Summary
+    # -----------------------------------------------------------------------
+    st.subheader("2. Confidence Rejection Sweep")
+    curve = evaluate_rejection_curve(cal_probs, y_true)
+    st.dataframe(pd.DataFrame(curve), use_container_width=True, hide_index=True)
+
+    # -----------------------------------------------------------------------
+    # 3. Per-Class Confusion Matrix & Report
+    # -----------------------------------------------------------------------
+    st.subheader("3. Per-Class Confusion Matrix & Metrics")
+    y_eval_pred = preds_rej if fallback_mode == "Rejected -> Rest (0)" else cal_argmax
+    present_labels = sorted(set(np.unique(y_true)).union(set(np.unique(y_eval_pred))))
+    present_names = [CLASS_NAMES[i] for i in present_labels]
+
+    cm = confusion_matrix(y_true, y_eval_pred, labels=present_labels)
+    cm_df = pd.DataFrame(cm, index=present_names, columns=present_names)
+    st.dataframe(cm_df, use_container_width=True)
+
+    report_dict = classification_report(
+        y_true,
+        y_eval_pred,
+        labels=present_labels,
+        target_names=present_names,
+        output_dict=True,
+        zero_division=0,
+    )
+    report_df = pd.DataFrame(report_dict).T.round(4)
+    st.dataframe(report_df, use_container_width=True)
+
+
+if __name__ == "__main__":
+    main()
