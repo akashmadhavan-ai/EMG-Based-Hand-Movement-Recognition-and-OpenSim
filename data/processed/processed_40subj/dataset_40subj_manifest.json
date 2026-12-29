@@ -1,0 +1,12 @@
+{
+  "milestone": "M2 (GAP-001) - 40-Subject Dataset Preparation",
+  "timestamp_utc": "2026-12-26T13:20:25.184066+00:00",
+  "preprocessing": {
+    "fs_hz": 2000,
+    "filter": "4th-order zero-phase Butterworth bandpass (20.0-450.0 Hz)"
+  },
+  "boundaries_csv": "/content/drive/MyDrive/OpenSim_Project/data/processed_40subj/ninapro_db2_e1_40subj_boundaries.csv",
+  "boundaries_sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+  "num_subjects_ok": 0,
+  "raw_mat_sha256": {}
+}

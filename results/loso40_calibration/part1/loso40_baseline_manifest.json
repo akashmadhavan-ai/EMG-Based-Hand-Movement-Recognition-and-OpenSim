@@ -1,0 +1,13 @@
+{
+  "model": "Hudgins_TD_LogReg_Baseline",
+  "n_subjects": 20,
+  "k_values": [
+    0,
+    1,
+    2,
+    3
+  ],
+  "seed": 42,
+  "raw_csv_sha256": "d3b4bcdba2bcf63bbdcb6be106260282f51837b38b4e65890aacdc0cce62ba2c",
+  "summary_csv_sha256": "12730cee9b747409b9937c093d230d3e9855fa04dddac1428234278b51073128"
+}
