@@ -1,0 +1,8 @@
+ablation_id,mae_pretrain,hudgins_feats,augmentation
+A0_baseline_raw,False,False,False
+A1_mae_only,True,False,False
+A2_hudgins_only,False,True,False
+A3_aug_only,False,False,True
+A4_mae_hudgins,True,True,False
+A5_mae_aug,True,False,True
+A6_mae_hudgins_aug,True,True,True
