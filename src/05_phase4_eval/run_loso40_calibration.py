@@ -67,7 +67,7 @@ def load_subject_arrays(subject: str, data_dir: Path) -> dict[str, np.ndarray]:
     data = np.load(npz_path)
     return {
         "X": data["X"],
-        "y": data["y"].astype(int),
+        "y": (data["y"].astype(int) - 1) if (data["y"].min() == 1 and data["y"].max() == config.N_CLASSES) else data["y"].astype(int),
         "rep": data["rep"].astype(int),
         "trial_id": data["trial_id"],
     }
