@@ -1,7 +1,7 @@
 from pathlib import Path
 import shutil
 
-RESULTS_DIR = Path(r"D:\OpenSim_Project\results")
+RESULTS_DIR = Path(__file__).resolve().parents[1] / "results"
 
 FOLDERS = {
     ".csv": "CSV",

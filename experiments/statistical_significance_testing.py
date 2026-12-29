@@ -11,7 +11,7 @@ from statsmodels.stats.multitest import multipletests
 # 1. PROJECT PATHS
 # ============================================================
 
-PROJECT_DIR = Path(r"D:\OpenSim_Project")
+PROJECT_DIR = Path(__file__).resolve().parents[1]
 
 RESULTS_DIR = PROJECT_DIR / "results"
 CSV_DIR = RESULTS_DIR / "CSV"

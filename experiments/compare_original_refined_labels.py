@@ -7,11 +7,9 @@ from pathlib import Path
 # Configuration
 # --------------------------------------------------
 
-DATA_FILE = Path(
-    r"D:\OpenSim_Project\datasets\raw\S1_E1_A1.mat"
-)
+DATA_FILE = Path(__file__).resolve().parents[1] / "datasets" / "raw" / "S1_E1_A1.mat"
 
-RESULTS_DIR = Path(r"D:\OpenSim_Project\results")
+RESULTS_DIR = Path(__file__).resolve().parents[1] / "results"
 RESULTS_DIR.mkdir(exist_ok=True)
 
 FS = 2000

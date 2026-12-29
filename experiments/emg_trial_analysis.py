@@ -1,10 +1,11 @@
+from pathlib import Path
 import numpy as np
 import pandas as pd
 
 from scipy.io import loadmat
 from scipy.signal import butter, sosfiltfilt
 
-file_path = r"D:\OpenSim_Project\datasets\raw\S1_E1_A1.mat"
+file_path = Path(__file__).resolve().parents[1] / "datasets" / "raw" / "S1_E1_A1.mat"
 
 data = loadmat(file_path)
 
@@ -57,7 +58,7 @@ for movement in range(1, 18):
 
 df = pd.DataFrame(results)
 
-output = r"D:\OpenSim_Project\results\emg_trial_features.csv"
+output = Path(__file__).resolve().parents[1] / "results" / "emg_trial_features.csv"
 
 df.to_csv(output, index=False)
 
@@ -79,7 +80,7 @@ summary = (
 )
 
 summary_output = (
-    r"D:\OpenSim_Project\results\emg_movement_summary.csv"
+    Path(__file__).resolve().parents[1] / "results" / "emg_movement_summary.csv"
 )
 
 summary.to_csv(summary_output, index=False)

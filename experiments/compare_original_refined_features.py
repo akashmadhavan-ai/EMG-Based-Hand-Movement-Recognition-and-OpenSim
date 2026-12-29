@@ -1,7 +1,7 @@
 import pandas as pd
 from pathlib import Path
 
-BASE = Path(r"D:\OpenSim_Project\results")
+BASE = Path(__file__).resolve().parents[1] / "results"
 
 original = pd.read_csv(
     BASE / "emg_12channel_summary.csv"

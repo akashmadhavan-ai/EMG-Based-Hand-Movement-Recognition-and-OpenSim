@@ -1,8 +1,9 @@
+from pathlib import Path
 import numpy as np
 import matplotlib.pyplot as plt
 from scipy.io import loadmat
 
-file_path = r"D:\OpenSim_Project\datasets\raw\S1_E1_A1.mat"
+file_path = Path(__file__).resolve().parents[1] / "datasets" / "raw" / "S1_E1_A1.mat"
 
 print("Loading EMG recording...")
 
@@ -62,7 +63,7 @@ for channel in range(3):
 
 plt.tight_layout()
 
-output_path = r"D:\OpenSim_Project\results\raw_emg_first_3_seconds.png"
+output_path = Path(__file__).resolve().parents[1] / "results" / "raw_emg_first_3_seconds.png"
 
 plt.savefig(output_path, dpi=150)
 

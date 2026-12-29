@@ -6,7 +6,7 @@ from pathlib import Path
 # 1. CONFIGURATION
 # ==================================================
 
-PROJECT_DIR = Path(r"D:\OpenSim_Project")
+PROJECT_DIR = Path(__file__).resolve().parents[1]
 
 INPUT_FILE = PROJECT_DIR / "results" / "muscle_lengths.csv"
 

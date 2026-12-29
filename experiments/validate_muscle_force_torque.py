@@ -6,13 +6,9 @@ from pathlib import Path
 # 1. CONFIGURATION
 # ==========================================
 
-INPUT_FILE = Path(
-    r"D:\OpenSim_Project\results\muscle_force_torque_equilibrated.csv"
-)
+INPUT_FILE = Path(__file__).resolve().parents[1] / "results" / "muscle_force_torque_equilibrated.csv"
 
-OUTPUT_FILE = Path(
-    r"D:\OpenSim_Project\results\force_torque_validation.txt"
-)
+OUTPUT_FILE = Path(__file__).resolve().parents[1] / "results" / "force_torque_validation.txt"
 
 MUSCLES = [
     "BIClong",

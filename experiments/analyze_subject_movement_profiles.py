@@ -9,7 +9,7 @@ import matplotlib.pyplot as plt
 # 1. PATHS AND CONFIGURATION
 # ============================================================
 
-PROJECT_DIR = Path(r"D:\OpenSim_Project")
+PROJECT_DIR = Path(__file__).resolve().parents[1]
 
 CSV_DIR = PROJECT_DIR / "results" / "CSV"
 PNG_DIR = PROJECT_DIR / "results" / "PNG"

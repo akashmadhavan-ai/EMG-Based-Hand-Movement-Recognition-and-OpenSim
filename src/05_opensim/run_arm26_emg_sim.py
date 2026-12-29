@@ -40,7 +40,7 @@ def find_arm26_model() -> Path:
     for p in PROJECT_ROOT.rglob("arm26.osim"):
         return p
     raise FileNotFoundError(
-        "Could not find arm26.osim. Copy arm26.osim into D:\\OpenSim_Project\\models\\arm26.osim and re-run."
+        "Could not find arm26.osim. Copy arm26.osim into models/arm26.osim and re-run."
     )
 
 

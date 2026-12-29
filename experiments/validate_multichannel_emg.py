@@ -1,13 +1,14 @@
+from pathlib import Path
 import numpy as np
 import pandas as pd
 
 trial_path = (
-    r"D:\OpenSim_Project\results"
+    Path(__file__).resolve().parents[1] / "results"
     r"\emg_12channel_trial_features.csv"
 )
 
 summary_path = (
-    r"D:\OpenSim_Project\results"
+    Path(__file__).resolve().parents[1] / "results"
     r"\emg_12channel_summary.csv"
 )
 

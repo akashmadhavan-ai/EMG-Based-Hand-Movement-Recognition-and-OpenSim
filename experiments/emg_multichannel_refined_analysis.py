@@ -10,7 +10,7 @@ from pathlib import Path
 # 1. CONFIGURATION
 # --------------------------------------------------
 
-BASE_DIR = Path(r"D:\OpenSim_Project")
+BASE_DIR = Path(__file__).resolve().parents[1]
 
 DATA_FILE = BASE_DIR / "datasets/raw/S1_E1_A1.mat"
 RESULTS_DIR = BASE_DIR / "results"

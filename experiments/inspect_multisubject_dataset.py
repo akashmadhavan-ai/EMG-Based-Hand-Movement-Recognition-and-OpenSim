@@ -3,8 +3,8 @@ import numpy as np
 import pandas as pd
 from scipy.io import loadmat
 
-RAW_DIR = Path(r"D:\OpenSim_Project\datasets\raw")
-RESULTS_DIR = Path(r"D:\OpenSim_Project\results")
+RAW_DIR = Path(__file__).resolve().parents[1] / "datasets" / "raw"
+RESULTS_DIR = Path(__file__).resolve().parents[1] / "results"
 CSV_DIR = RESULTS_DIR / "CSV"
 CSV_DIR.mkdir(parents=True, exist_ok=True)
 

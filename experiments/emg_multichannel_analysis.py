@@ -1,3 +1,4 @@
+from pathlib import Path
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
@@ -9,7 +10,7 @@ from scipy.signal import butter, sosfiltfilt
 # 1. LOAD DATA
 # --------------------------------------------------
 
-file_path = r"D:\OpenSim_Project\datasets\raw\S1_E1_A1.mat"
+file_path = Path(__file__).resolve().parents[1] / "datasets" / "raw" / "S1_E1_A1.mat"
 
 data = loadmat(file_path)
 
@@ -104,7 +105,7 @@ for movement in range(1, 18):
 trial_df = pd.DataFrame(results)
 
 trial_output = (
-    r"D:\OpenSim_Project\results\emg_12channel_trial_features.csv"
+    Path(__file__).resolve().parents[1] / "results" / "emg_12channel_trial_features.csv"
 )
 
 trial_df.to_csv(trial_output, index=False)
@@ -126,7 +127,7 @@ summary = (
 )
 
 summary_output = (
-    r"D:\OpenSim_Project\results\emg_12channel_summary.csv"
+    Path(__file__).resolve().parents[1] / "results" / "emg_12channel_summary.csv"
 )
 
 summary.to_csv(summary_output, index=False)
@@ -185,7 +186,7 @@ plt.ylabel("Movement Classes")
 plt.tight_layout()
 
 rms_plot = (
-    r"D:\OpenSim_Project\results\emg_12channel_rms_heatmap.png"
+    Path(__file__).resolve().parents[1] / "results" / "emg_12channel_rms_heatmap.png"
 )
 
 plt.savefig(rms_plot, dpi=150)
@@ -222,7 +223,7 @@ plt.ylabel("Movement Classes")
 plt.tight_layout()
 
 ratio_plot = (
-    r"D:\OpenSim_Project\results\emg_12channel_rest_ratio.png"
+    Path(__file__).resolve().parents[1] / "results" / "emg_12channel_rest_ratio.png"
 )
 
 plt.savefig(ratio_plot, dpi=150)

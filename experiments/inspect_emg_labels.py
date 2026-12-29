@@ -1,8 +1,9 @@
+from pathlib import Path
 import numpy as np
 import matplotlib.pyplot as plt
 from scipy.io import loadmat
 
-file_path = r"D:\OpenSim_Project\datasets\raw\S1_E1_A1.mat"
+file_path = Path(__file__).resolve().parents[1] / "datasets" / "raw" / "S1_E1_A1.mat"
 
 data = loadmat(file_path)
 
@@ -75,7 +76,7 @@ ax2.set_ylabel("Stimulus label")
 
 plt.tight_layout()
 
-output = r"D:\OpenSim_Project\results\emg_stimulus_timeline.png"
+output = Path(__file__).resolve().parents[1] / "results" / "emg_stimulus_timeline.png"
 
 plt.savefig(output, dpi=150)
 

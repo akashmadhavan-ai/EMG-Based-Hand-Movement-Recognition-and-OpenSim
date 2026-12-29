@@ -1,6 +1,6 @@
 """
 src/audit_manifest.py
-PhysioWorld-style governance wrapper for MyoAudit (D:\\OpenSim_Project).
+PhysioWorld-style governance wrapper for MyoAudit (repository root).
 Handles leak-free LOSO scaling, guarded evaluation checks, and SHA-256 provenance.
 """
 

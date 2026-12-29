@@ -1,10 +1,11 @@
+from pathlib import Path
 import numpy as np
 import matplotlib.pyplot as plt
 
 from scipy.io import loadmat
 from scipy.signal import butter, sosfiltfilt
 
-file_path = r"D:\OpenSim_Project\datasets\raw\S1_E1_A1.mat"
+file_path = Path(__file__).resolve().parents[1] / "datasets" / "raw" / "S1_E1_A1.mat"
 
 data = loadmat(file_path)
 
@@ -72,7 +73,7 @@ axes[3].set_xlabel("Time (seconds)")
 
 plt.tight_layout()
 
-output = r"D:\OpenSim_Project\results\emg_filtering_pipeline.png"
+output = Path(__file__).resolve().parents[1] / "results" / "emg_filtering_pipeline.png"
 
 plt.savefig(output, dpi=150)
 

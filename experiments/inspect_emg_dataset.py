@@ -1,6 +1,7 @@
+from pathlib import Path
 from scipy.io import whosmat
 
-file_path = r"D:\OpenSim_Project\datasets\raw\S1_E1_A1.mat"
+file_path = Path(__file__).resolve().parents[1] / "datasets" / "raw" / "S1_E1_A1.mat"
 
 print("=" * 55)
 print("NINAPRO DB2 - MATLAB FILE INSPECTION")

@@ -6,7 +6,7 @@ from scipy.signal import butter, sosfiltfilt
 from pathlib import Path
 
 # Configuration
-BASE = Path(r"D:\OpenSim_Project")
+BASE = Path(__file__).resolve().parents[1]
 DATA_FILE = BASE / "datasets/raw/S1_E1_A1.mat"
 OUT = BASE / "results"
 

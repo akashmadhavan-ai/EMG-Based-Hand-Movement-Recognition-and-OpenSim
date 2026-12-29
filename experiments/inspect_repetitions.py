@@ -1,8 +1,9 @@
+from pathlib import Path
 import numpy as np
 import pandas as pd
 from scipy.io import loadmat
 
-file_path = r"D:\OpenSim_Project\datasets\raw\S1_E1_A1.mat"
+file_path = Path(__file__).resolve().parents[1] / "datasets" / "raw" / "S1_E1_A1.mat"
 
 data = loadmat(file_path)
 
