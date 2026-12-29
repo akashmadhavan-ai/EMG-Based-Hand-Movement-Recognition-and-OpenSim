@@ -5,13 +5,9 @@ from scipy.io import loadmat
 from pathlib import Path
 
 # Configuration
-DATA_FILE = Path(
-    r"D:\OpenSim_Project\datasets\raw\S1_E1_A1.mat"
-)
+DATA_FILE = Path(__file__).resolve().parents[2] / "datasets" / "raw" / "S1_E1_A1.mat"
 
-OUTPUT_FILE = Path(
-    r"D:\OpenSim_Project\results\refined_trial_boundaries.csv"
-)
+OUTPUT_FILE = Path(__file__).resolve().parents[2] / "results" / "refined_trial_boundaries.csv"
 
 FS = 2000
 

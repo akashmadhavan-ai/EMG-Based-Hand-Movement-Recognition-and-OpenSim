@@ -4,7 +4,7 @@ import pandas as pd
 import matplotlib.pyplot as plt
 
 # --- Paths ---
-ROOT = Path(r"D:\OpenSim_Project")
+ROOT = Path(__file__).resolve().parents[2]
 M9_DIR = ROOT / "results" / "m9_cnn_transformer"
 M9_RAW = M9_DIR / "m9_cnn_transformer_raw.csv"
 M9_SUM = M9_DIR / "m9_cnn_transformer_summary.csv"

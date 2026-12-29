@@ -10,7 +10,7 @@ MODEL_PATH = Path(
 )
 
 # 2. Output location on D drive
-OUTPUT_DIR = Path(r"D:\OpenSim_Project\results")
+OUTPUT_DIR = Path(__file__).resolve().parents[2] / "results"
 OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
 # 3. Experimental elbow angles

@@ -10,7 +10,7 @@ from scipy.stats import pearsonr, spearmanr
 # 1. PROJECT PATHS
 # ============================================================
 
-PROJECT_DIR = Path(r"D:\OpenSim_Project")
+PROJECT_DIR = Path(__file__).resolve().parents[2]
 
 DATASET_FILE = (
     PROJECT_DIR

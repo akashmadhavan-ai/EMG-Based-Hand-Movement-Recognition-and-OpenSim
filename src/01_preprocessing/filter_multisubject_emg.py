@@ -5,8 +5,8 @@ import pandas as pd
 from scipy.io import loadmat
 from scipy.signal import butter, sosfiltfilt
 
-RAW_DIR = Path(r"D:\OpenSim_Project\datasets\raw")
-RESULTS_DIR = Path(r"D:\OpenSim_Project\results")
+RAW_DIR = Path(__file__).resolve().parents[2] / "datasets" / "raw"
+RESULTS_DIR = Path(__file__).resolve().parents[2] / "results"
 CSV_DIR = RESULTS_DIR / "CSV"
 NPY_DIR = RESULTS_DIR / "NPY"
 CSV_DIR.mkdir(parents=True, exist_ok=True)

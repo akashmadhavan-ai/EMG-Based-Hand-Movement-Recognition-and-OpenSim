@@ -3,7 +3,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-RESULTS_DIR = Path(r"D:\OpenSim_Project\results")
+RESULTS_DIR = Path(__file__).resolve().parents[2] / "results"
 CSV_DIR = RESULTS_DIR / "CSV"
 NPY_DIR = RESULTS_DIR / "NPY"
 CSV_DIR.mkdir(parents=True, exist_ok=True)

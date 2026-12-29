@@ -14,7 +14,7 @@ MODEL_PATH = Path(
     r"C:\Users\Akash\Documents\OpenSim\4.6-2026-04-11-a0637fa\Models\Arm26\arm26.osim"
 )
 
-OUTPUT_DIR = Path(r"D:\OpenSim_Project\results")
+OUTPUT_DIR = Path(__file__).resolve().parents[2] / "results"
 OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
 ELBOW_ANGLE = 90

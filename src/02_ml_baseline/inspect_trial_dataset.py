@@ -7,7 +7,7 @@ import numpy as np
 # 1. PATHS
 # ============================================================
 
-PROJECT_DIR = Path(r"D:\OpenSim_Project")
+PROJECT_DIR = Path(__file__).resolve().parents[2]
 
 INPUT_FILE = (
     PROJECT_DIR
