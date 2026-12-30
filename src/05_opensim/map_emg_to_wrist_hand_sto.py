@@ -1,4 +1,4 @@
-r"""Map 17-class NinaPro DB2 E1 EMG activations to OpenSim wrist.osim .sto motion.
+﻿r"""Map 17-class NinaPro DB2 E1 EMG activations to OpenSim wrist.osim .sto motion.
 
 Uses exact coordinate names from:
   C:\OpenSim 4.6-2026-04-11-a0637fa\Resources\Models\WristModel\wrist.osim
@@ -134,3 +134,4 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+
