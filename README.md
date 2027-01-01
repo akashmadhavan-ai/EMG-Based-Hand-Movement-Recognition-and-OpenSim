@@ -205,20 +205,26 @@ Longer windows and richer features (`Hudgins_TD`) improved both classical models
  
 ---
 
-## 8. OpenSim Kinematic RMSE (`S1_trial_1`)
+## 8. OpenSim Kinematic RMSE (`models/wrist.osim`, Multi-Subject Sweep)
 
-All temperatures (`T = 0.35..1.00`) are exported uniformly through `src/05_opensim/export_sharp_hard_sto.py` (`build_rmse_sweep_json.py`, `check=True`). Explore all 14 temperatures interactively on the [Live RMSE & Trajectory Explorer](https://akashmadhavan-ai.github.io/EMG-Based-Hand-Movement-Recognition-and-OpenSim/#t-0.65).
+All temperatures (`T = 0.35..1.00`) are exported uniformly through `src/05_opensim/export_sharp_hard_sto.py` (`build_rmse_sweep_json.py`, `check=True`) across **3 outer test subjects (`S1`, `S6`, `S11`)** and **3 movements** (*Thumb up*, *Wrist flexion*, *Fist*). Explore all 14 temperatures and joint trajectories interactively on the [Live RMSE & Trajectory Explorer](https://akashmadhavan-ai.github.io/EMG-Based-Hand-Movement-Recognition-and-OpenSim/#t-0.65).
 
-| Mapping | Mean RMSE (incl. `pro_sup`) | Wrist deviation | MCP2 flexion |
-| :--- | :---: | :---: | :---: |
-| **Uniform best (`T = 0.65`)** | **9.43°** | 5.84° | 18.72° |
-| Soft (`T = 1.00`) | 9.61° | 3.66° | 19.74° |
-| Sharp (`T = 0.35`) | 9.87° | 9.53° | 18.29° |
-| Hard (`top-1`) | 12.82° | 14.80° | 22.81° |
-| *Rest-pose baseline (`0°`, excl. `pro_sup`)* | *6.43°* | — | — |
+### 8.1 Multi-Subject, Multi-Movement Summary (Mean RMSE, excl. `pro_sup`)
 
-The uniform sweep reveals a shallow U-shaped curve with its minimum at `T = 0.65` (`9.43°`). Because `S1_trial_1_ground_truth.sto` is a constant target pose that equals `0°` on 5 of the 7 active joints, a static rest-pose baseline (`6.43°` excl. `pro_sup`) outperforms the neural mappings on this single trial—motivating dynamic multi-movement evaluation as next work.
- 
+| Subject | Movement (`trial_id`) | Frames | Best `T` | Best `T` RMSE | `T = 1.00` (Soft) | Hard (`top-1`) | Rest Pose (`0°`) | Beats Rest Pose? |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **S1** | Thumb up (`1`) | 137 | `0.65` / `0.70` | `10.78°` | `10.98°` | `14.65°` | `6.43°` | No |
+| **S1** | Wrist flexion (`75`) | 74 | `0.70` / `0.75` | **`9.18°`** | `9.21°` | `14.32°` | `13.57°` | **Yes (`-4.39°`)** |
+| **S1** | Fist (`33`) | 38 | `1.00` | `19.07°` | `19.07°` | `22.88°` | `15.71°` | No |
+| **S6** | Wrist flexion (`75`) | 45 | `1.00` | **`11.35°`** | `11.35°` | `16.01°` | `13.57°` | **Yes (`-2.22°`)** |
+| **S6** | Fist (`33`) | 67 | `0.90` | **`8.71°`** | `8.75°` | `22.55°` | `15.71°` | **Yes (`-7.00°`)** |
+| **S11** | Wrist flexion (`75`) | 124 | `0.65` | **`10.93°`** | — | `17.07°` | `13.57°` | **Yes (`-2.64°`)** |
+
+*Note: Wrist flexion (`trial_id 75`) beats the `13.57°` rest-pose baseline on all 3 subjects. For `S1_trial_1` specifically, the uniform sweep including `pro_sup` shows a shallow U-shaped curve: `T = 0.65` (`9.43°`) vs. `T = 1.00` (`9.61°`), `T = 0.35` (`9.87°`), and Hard `top-1` (`12.82°`), where `0°` on 5 of 7 active joints favors the static rest-pose baseline (`6.43°` excl. `pro_sup`).*
+
+**Failure-mode attribution (`S1_eval_logits.npz`):** On `S1` Wrist flexion (`trial_id 75`), the model correctly identifies `M13` as the top class (`44.8%` at `T = 1.00`, `47.0%` at `T = 0.35`), beating the `13.57°` rest-pose baseline (`9.18°` excl. `pro_sup`), while residual `flexion` error (`-25.8°`) stems from probability leakage into `M16` and `M5` (`-45°` relative wrist flexion). On `S1` Fist (`trial_id 33`), the model confuses the trial with `M1` (*Thumb up*, `69.7%` at `T = 1.00` / `72.9%` at `T = 0.35`), explaining both the high finger-flexion errors and why sharpening (`T → 0.35`) degrades RMSE (`19.07° → 22.14°`). In contrast, `S6` Fist achieves `8.71°` at `T = 0.90` (vs. `15.71°` rest pose and `22.55°` hard).
+
+
 <p align="center"><img src="results/figures/fig3_rmse_heatmap_soft_sharp_hard.png" width="90%" alt="RMSE heatmap"></p>
  
 <details>
