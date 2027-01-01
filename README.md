@@ -1,82 +1,185 @@
 # EMG-Based Hand Movement Recognition and OpenSim Analysis
-
+ 
 **Researcher:** Akash Madhavan  
-**Project Status:** Phase 4 Complete (40-Subject NinaPro DB2: M1–M9 + Stage 3 Demo)  
-**Repository Visibility:** Public
-
-[Live Project Page](https://akashmadhavan-ai.github.io/EMG-Based-Hand-Movement-Recognition-and-OpenSim/) • [Source Code](https://github.com/akashmadhavan-ai/EMG-Based-Hand-Movement-Recognition-and-OpenSim)
-
+**Status:** Phase 4 Complete: 40-Subject NinaPro DB2 Study  
+**Repository:** Public
+ 
+<p align="center">
+  <a href="https://akashmadhavan-ai.github.io/EMG-Based-Hand-Movement-Recognition-and-OpenSim/">Live Project Page</a> ·
+  <a href="https://github.com/akashmadhavan-ai/EMG-Based-Hand-Movement-Recognition-and-OpenSim">Source Code</a> ·
+  <a href="https://www.kaggle.com/code/akashmadhavan3718/myoaudit-1">Kaggle Notebook (myoaudit-1)</a>
+</p>
+ 
+<p align="center">
+  <img src="https://img.shields.io/badge/Research-Completed-brightgreen" alt="Research status">
+  <img src="https://img.shields.io/badge/Dataset-NinaPro%20DB2-blue" alt="Dataset">
+  <img src="https://img.shields.io/badge/Subjects-40-orange" alt="Subjects">
+  <img src="https://img.shields.io/badge/Framework-PyTorch-red" alt="PyTorch">
+  <img src="https://img.shields.io/badge/OpenSim-4.6-00599C" alt="OpenSim 4.6">
+  <img src="https://img.shields.io/badge/License-MIT-lightgrey" alt="MIT License">
+</p>
+ 
 ---
-
+ 
 ## 1. Project Overview
-
-This research project evaluates surface Electromyography (sEMG) hand movement recognition using **NinaPro DB2 (Exercise 1)**, answering two practical questions: **(1) how much does 1–3 repetitions of user calibration improve accuracy for a new prosthetic user?** and **(2) how do deep learning architectures (1D-CNN vs. Hybrid CNN-Transformer) and classical baselines (`Hudgins_TD` / `RMS+MAV`) perform across all 40 subjects?**
-
-The pipeline enforces leak-free evaluation protocols, train-only / per-subject Z-score normalization, SHA-256 provenance manifests, statistical hypothesis testing (`M8`), and direct comparison between classical baselines (Random Forest, LDA), a `TinyMyo`-inspired Transformer (`PyTorch`), a 1D-CNN (`M6`/`M7`), and a Hybrid 1D-CNN + Transformer (`M9`). It also includes an interactive **Streamlit Single-Trial Inspector** and archived **OpenSim 4.6 (`Arm26`)** kinematic smoke-test assets.
-
+ 
+This research investigates **surface Electromyography (sEMG) hand movement recognition** on NinaPro DB2 (Exercise 1), with musculoskeletal visualization in OpenSim 4.6. It asks two practical questions:
+ 
+- **Calibration impact:** How much do one to three repetitions of user-specific data improve recognition for a new subject?
+- **Architecture trade-offs:** How do classical methods (Random Forest, LDA) compare with deep models (TinyMyo, 1D-CNN, Hybrid CNN-Transformer)?
+ 
+The 40-subject dataset is used for training, and Phase 4 models are tested on **8 held-out outer subjects**.
+ 
+**Headline result:** with 2-repetition calibration, the 1D-CNN (M7) reaches **0.8779 trial-level Macro-F1** (0.6412 window-level), compared with 0.3259 zero-shot.
+ 
+| Component | Description |
+| --- | --- |
+| Dataset | NinaPro DB2, Exercise 1 (`S1–S40`, 17 gestures) |
+| Signal processing | 12-channel sEMG, 20–450 Hz zero-phase Butterworth filter |
+| Classical models | Random Forest and LDA (`RMS+MAV`, `Hudgins_TD`) |
+| Deep learning | TinyMyo-inspired Transformer, 1D-CNN (`M6`/`M7`), Hybrid CNN-Transformer (`M9`) |
+| Demo | Streamlit Single-Trial Inspector |
+| Kinematics | OpenSim 4.6 `wrist.osim` playback and archived `Arm26` assets |
+| Provenance | SHA-256 trial-boundary manifest |
+ 
 ---
-
-## 2. Dataset & Provenance
-
-**Dataset:** NinaPro DB2 (Exercise 1)  
-**Official Documentation:** https://ninapro.hevs.ch/instructions/DB2.html
-
-| Parameter | Stage 1–3 Subset | Phase 4 Expansion |
-| :--- | ---: | ---: |
-| Subjects | 5 (`S1–S5`) | 40 (`S1–S40`, 8 outer test subjects) |
+ 
+## 2. OpenSim 4.6 Playback
+ 
+Predicted class probabilities are mapped to joint trajectories and rendered in OpenSim 4.6.
+ 
+<p align="center">
+  <img src="results/opensim/S1_trial_1_playback.gif" width="88%" alt="OpenSim 4.6 S1_trial_1 wrist playback">
+  <br><sub><code>S1_trial_1</code> playback (84 frames, 7.00 s)</sub>
+</p>
+ 
+---
+ 
+## 3. Research Pipeline
+ 
+```mermaid
+flowchart TD
+    A["NinaPro DB2 Exercise 1"] --> B["Dataset inspection"]
+    B --> C["Trial boundaries + SHA-256"]
+    C --> D["20–450 Hz Butterworth filtering"]
+    D --> E["Feature extraction"]
+    D --> F["Raw windows"]
+    E --> G["Random Forest / LDA"]
+    F --> H["TinyMyo / 1D-CNN / CNN-Transformer"]
+    G --> I["Calibration and evaluation"]
+    H --> I
+    I --> J["Statistical validation (M8)"]
+    I --> K["Streamlit inspector"]
+    I --> L["OpenSim playback"]
+```
+ 
+---
+ 
+## 4. Dataset and Provenance
+ 
+**Dataset:** NinaPro DB2, Exercise 1 ([official documentation](https://ninapro.hevs.ch/instructions/DB2.html))
+ 
+| Parameter | Stages 1–3 | Phase 4 |
+| --- | --- | --- |
+| Subjects | 5 (`S1–S5`) | 40 (`S1–S40`) |
 | EMG channels | 12 | 12 |
 | Movement labels | 17 (`M1–M17`) | 17 (`M1–M17`) |
 | Repetitions per movement | 6 | 6 |
-| Sampling frequency | 2000 Hz | 2000 Hz |
+| Sampling frequency | 2,000 Hz | 2,000 Hz |
 | Total trials | 510 | 4,080 |
-| Sliding windows | 41,927 (`400` samples, `STEP_SIZE=100`) | 200 ms windows (`400` samples, `50%` overlap) |
-
-- **Boundaries provenance SHA-256 (`results/CSV/multisubject_trial_boundaries.csv`):**  
-  `f88dbe231d7c626d9d39162048aa610de4282caacf4e1ad403771e439d362afb`
-- Stage 1–3 findings apply strictly to the five-subject supervised calibration subset. Phase 4 benchmarks (`M4`, `M6`, `M7`, `M8`, `M9`) evaluate cross-subject generalization, classical feature/window ablations, and few-shot calibration across **40 NinaPro DB2 subjects** (tested on 8 outer subjects: `S1, S6, S11, S16, S21, S26, S31, S36`). Original dataset redistribution remains subject to NinaPro DB2's terms.
-
+| Window | 400 samples, step 100 | 200 ms, 50% overlap |
+ 
+- **5-subject boundary manifest:** `results/CSV/multisubject_trial_boundaries.csv`
+- **SHA-256:** `f88dbe231d7c626d9d39162048aa610de4282caacf4e1ad403771e439d362afb`
+- **40-subject boundaries:** `data/processed_40subj/ninapro_db2_e1_40subj_boundaries.csv`
+- **Outer test subjects:** `S1, S6, S11, S16, S21, S26, S31, S36`
+ 
+Dataset redistribution is subject to NinaPro DB2's terms.
+ 
 ---
-
-## 3. Methodology
-
-### 3.1 Signal Processing & Normalization
-
-- 4th-order zero-phase Butterworth bandpass filter (`20–450 Hz`) applied to 12-channel sEMG.
-- **Stage 2 Calibration Split (`3 + 1 + 1`):** For each test subject `S_t`, 1 separate validation subject `S_v` is used exclusively for tuning/early stopping, and the remaining 3 subjects form the training set.
-- **Train-only Z-score normalization (Stage 2):** Mean and standard deviation are fit strictly on the 3 training subjects and reused unchanged across `S_v`, `S_t`, and all `k ∈ {0, 1, 2, 3}`.
-- **Phase 4 40-Subject Cross-Subject Split (`39 + 1`):** Each outer test subject (`S1, S6, S11, S16, S21, S26, S31, S36`) is pretrained on the other 39 subjects, fine-tuned on calibration repetitions `{1, 2}` (when applicable), and evaluated on held-out repetitions `{3, 4, 5, 6}` using per-subject Z-score normalization.
-
-### 3.2 Models Benchmarked
-
-- **Random Forest (`RMS + MAV` & `Hudgins_TD`, 200 trees)**
-- **Linear Discriminant Analysis (`LDA`, `RMS + MAV` & `Hudgins_TD`)**
-- **`TinyMyoNet` (PyTorch):** Lightweight `Conv1d` patch embedding + 2-layer Transformer Encoder (Stage 2 head-only fine-tuning).
-- **`M6` & `M7` — 1D-CNN (PyTorch, 40 subjects):** Multi-layer `nn.Conv1d` evaluated zero-shot (`M6`) and with 2-trial subject calibration fine-tuning (`M7`).
-- **`M9` — Hybrid 1D-CNN + Transformer Encoder (PyTorch, 40 subjects):** 2-stage `Conv1d` feature extractor feeding a 2-layer `TransformerEncoder` (`d_model=128`, `nhead=4`), evaluated with 2-trial subject calibration at the window level.
-
+ 
+## 5. Methodology
+ 
+- **Filtering:** 4th-order zero-phase Butterworth bandpass (20–450 Hz).
+- **Stage 2 (`3+1+1`):** 3 training subjects, 1 validation subject, 1 test subject. Z-score statistics come from the training subjects only.
+- **Phase 4 (`39+1`):** pretraining on 39 subjects, calibration on repetitions `{1, 2}` (34 trials), testing on repetitions `{3, 4, 5, 6}`, with per-subject Z-score normalization.
+- **Metrics:** *window-level* scores each 200 ms window; *trial-level* scores one decision per trial. The two are not directly comparable.
+ 
+| Model | Description |
+| --- | --- |
+| Random Forest | `RMS+MAV` and `Hudgins_TD` features, 200 trees |
+| LDA | `RMS+MAV` and `Hudgins_TD` features |
+| TinyMyoNet | `Conv1d` patch embedding, 2-layer Transformer Encoder |
+| M6 | 1D-CNN, zero-shot |
+| M7 | 1D-CNN with 2-repetition calibration |
+| M9 | 2-stage `Conv1d` + 2-layer Transformer Encoder (`d_model=128`, `nhead=4`) |
+ 
 ---
-
-## 4. Phase 4 Results: 40-Subject Benchmarks (`M4`, `M6`, `M7`, `M8`, `M9`)
-
-Evaluated across **8 held-out outer test subjects** (`S1`, `S6`, `S11`, `S16`, `S21`, `S26`, `S31`, `S36`) using 12-channel, 2,000 Hz sEMG filtered at `20–450 Hz` and `200 ms` sliding windows (`50%` overlap, except where window size is ablated in `M4`):
-
-### M6 vs M7 vs M9 Summary
-
-| Model | Regime | Macro-F1 (Mean ± Std) | Delta vs M7 |
-| :--- | :--- | :---: | :---: |
-| **M6: 1D-CNN** | Zero-shot | 0.4589 ± 0.1306 | -0.4275 |
-| **M7: 1D-CNN** | 2-trial calibration | **0.8864 ± 0.0596** | **0.0000** |
-| **M9: Hybrid CNN-Transformer** | 2-trial calibration (window-level) | 0.6172 ± 0.0734 | -0.2692 |
-
-![M6 vs M7 vs M9 Benchmark Comparison](results/m9_cnn_transformer/m7_vs_m9_comparison.png)
-
-### M4 Classical Feature & Window-Size Ablation (8 Outer Subjects, 2-Trial Calib)
-
-Evaluated on the same 8 outer test subjects (`S1, S6, S11, S16, S21, S26, S31, S36`), 2 calibration repetitions (`{1, 2}`), and held-out repetitions (`{3, 4, 5, 6}`):
-
-| Model | Feature Set | Window (ms) | Macro-F1 (Mean ± Std) |
-| :--- | :--- | :---: | :---: |
-| **Random Forest** | **Hudgins_TD** | **400** | **0.6297 ± 0.0723** |
+ 
+## 6. Phase 4 Results
+ 
+### 6.1 Subject Scaling Curve (No Calibration)
+ 
+| Training subjects | 5 | 10 | 20 | 39 |
+| --- | --- | --- | --- | --- |
+| Random Forest Macro-F1 | 0.206 | 0.255 | 0.280 | 0.318 |
+| LDA Macro-F1 | 0.148 | 0.191 | 0.186 | 0.193 |
+ 
+Random Forest improved with more training subjects; LDA levelled off after 10. Variation between test subjects was large.
+ 
+<p align="center"><img src="results/m3_scaling_curve/scaling_curve_macro_f1.png" width="75%" alt="Subject scaling curve"></p>
+ 
+### 6.2 M6, M7 and M9
+ 
+| Model | Level | Macro-F1 (Mean ± Std) | 95% CI (Student's t, n = 8) |
+| --- | --- | --- | --- |
+| M6, zero-shot | Trial | 0.3259 ± 0.1531 | [0.1979, 0.4539] |
+| M7, calibrated | Trial | **0.8779 ± 0.0612** | [0.8267, 0.9290] |
+| M6, zero-shot | Window | 0.2224 ± 0.0901 | [0.1470, 0.2977] |
+| M7, calibrated | Window | 0.6412 ± 0.0887 | [0.5671, 0.7154] |
+| M9, calibrated | Window | 0.6171 ± 0.0734 | [0.5558, 0.6785] |
+ 
+### 6.3 Paired Statistical Validation (M8)
+ 
+Paired tests on the same 8 subjects, with Holm-Bonferroni correction (α = 0.05).
+ 
+| Comparison | Level | Mean Δ | Wilcoxon p (Holm) | Significant? |
+| --- | --- | --- | --- | --- |
+| M7 vs M6 | Trial | +0.5520 | 0.0312 | Yes |
+| M7 vs M6 | Window | +0.4189 | 0.0312 | Yes |
+| M9 vs M6 | Window | +0.3947 | 0.0312 | Yes |
+| M7 vs M9 | Window | +0.0241 | 0.0781 | No |
+ 
+Calibration gives a large, significant gain. No significant difference was found between the 1D-CNN and the Hybrid CNN-Transformer.
+ 
+<details>
+<summary><b>Per-subject Macro-F1</b></summary>
+ 
+| Subject | M6 trial | M6 window | M7 trial | M7 window | M9 window |
+| --- | --- | --- | --- | --- | --- |
+| S1 | 0.318 | 0.304 | 0.954 | 0.790 | 0.739 |
+| S6 | 0.404 | 0.244 | 0.934 | 0.705 | 0.704 |
+| S11 | 0.299 | 0.194 | 0.855 | 0.555 | 0.576 |
+| S16 | 0.057 | 0.056 | 0.893 | 0.663 | 0.631 |
+| S21 | 0.515 | 0.311 | 0.751 | 0.515 | 0.539 |
+| S26 | 0.392 | 0.193 | 0.896 | 0.646 | 0.578 |
+| S31 | 0.162 | 0.161 | 0.873 | 0.580 | 0.542 |
+| S36 | 0.461 | 0.316 | 0.867 | 0.677 | 0.628 |
+ 
+Full report: [`results/m8_statistical_validation.md`](results/m8_statistical_validation.md)
+ 
+</details>
+ 
+### 6.4 M4: Classical Feature and Window-Size Ablation
+ 
+Longer windows and richer features (`Hudgins_TD`) improved both classical models.
+ 
+<details>
+<summary><b>Full ablation table</b></summary>
+ 
+| Model | Features | Window (ms) | Macro-F1 (Mean ± Std) |
+| --- | --- | --- | --- |
+| Random Forest | Hudgins_TD | 400 | **0.6297 ± 0.0723** |
 | Random Forest | Hudgins_TD | 200 | 0.6160 ± 0.0737 |
 | Random Forest | RMS+MAV | 400 | 0.6052 ± 0.0767 |
 | LDA | Hudgins_TD | 400 | 0.6037 ± 0.0991 |
@@ -88,169 +191,153 @@ Evaluated on the same 8 outer test subjects (`S1, S6, S11, S16, S21, S26, S31, S
 | LDA | Hudgins_TD | 100 | 0.5178 ± 0.0760 |
 | LDA | RMS+MAV | 200 | 0.4997 ± 0.0699 |
 | LDA | RMS+MAV | 100 | 0.4666 ± 0.0663 |
-
-![M4 Feature and Window-Size Ablation](results/m4_feature_window_ablation/m4_ablation_plot.png)
-
-### M9 Per-Subject Breakdown (`2_trial_calib`, Window-Level)
-
-| Subject | Macro-F1 | Window Acc | Balanced Acc | Elapsed (s) |
-| :--- | :---: | :---: | :---: | :---: |
-| S1 | 0.739 | 0.747 | 0.740 | 454.5 |
-| S6 | 0.704 | 0.673 | 0.716 | 453.0 |
-| S11 | 0.576 | 0.586 | 0.587 | 449.2 |
-| S16 | 0.631 | 0.623 | 0.637 | 447.0 |
-| S21 | 0.539 | 0.519 | 0.553 | 445.4 |
-| S26 | 0.578 | 0.587 | 0.591 | 444.8 |
-| S31 | 0.542 | 0.534 | 0.552 | 445.0 |
-| S36 | 0.628 | 0.628 | 0.630 | 446.3 |
-
-### M8 Statistical Validation Summary (8 Outer Test Subjects, $\alpha = 0.05$)
-
-#### 95% Confidence Intervals (Macro-F1, $n = 8$, Student-$t$)
-
-| Model | Regime | Mean ± Std | 95% CI |
-| :--- | :--- | :---: | :---: |
-| **M6: 1D-CNN** | Zero-shot | 0.4589 ± 0.1306 | [0.3497, 0.5681] |
-| **M7: 1D-CNN** | 2-trial calibration | **0.8864 ± 0.0596** | **[0.8366, 0.9362]** |
-| **M9: Hybrid CNN-Transformer** | 2-trial calib (window-level) | 0.6172 ± 0.0734 | [0.5559, 0.6785] |
-
-#### Hypothesis Tests (M9 Per-Subject Scores vs. Benchmark Means)
-
-| Comparison | Delta (M9 − Ref) | Wilcoxon $W$ | Wilcoxon $p$-value | $t$-test $p$-value | Significant ($p < 0.05$)? |
-| :--- | :---: | :---: | :---: | :---: | :---: |
-| **M9 vs M7 (0.8864)** | -0.2692 | 0.0 | 0.0078 | 1.6746e-05 | Yes |
-| **M9 vs M6 (0.4589)** | +0.1583 | 0.0 | 0.0078 | 4.8988e-04 | Yes |
-
-*(Note: Per-subject tests compare M9's 8 outer-subject scores against the published M6/M7 8-subject means; replace with exact paired scores if per-subject M6/M7 CSVs are added later.)*
-
-**Key Phase 4 Findings:**
-
-- **Few-shot calibration is essential:** Adapting the 1D-CNN with just 2 calibration trials per gesture (`M7`) boosts Macro-F1 from **`0.4589`** (`M6` zero-shot) to **`0.8864`** (**`+42.75 pp`**).
-- **Window length & feature richness matter for classical baselines (`M4`):** Longer windows (`100 ms → 200 ms → 400 ms`) and richer time-domain features (`Hudgins_TD` vs. `RMS+MAV`) monotonically improve Macro-F1 for both Random Forest and LDA, peaking at **`0.6297 ± 0.0723`** (`RF + Hudgins_TD @ 400 ms`). Even the strongest classical baseline trails calibrated `M7` (`0.8864`) by **`25.67 pp`**.
-- **Pure 1D-CNN outperforms the Hybrid CNN-Transformer in low-data sEMG:** `M9` (`0.6172 ± 0.0734`) beat zero-shot `M6` (`+15.83 pp`, $p = 0.0078$) and matched `RF + Hudgins_TD @ 200 ms` (`0.6160`), but trailed `M7` (`-26.92 pp`, $p = 0.0078$) across every outer test subject. In this ablation, adding a 2-layer Transformer Encoder without positional embeddings or trial-level majority voting introduced extra capacity that overfit during 2-trial fine-tuning.
-
+ 
+</details>
+ 
+<p align="center"><img src="results/m4_feature_window_ablation/m4_ablation_plot.png" width="80%" alt="M4 feature and window ablation"></p>
+ 
 ---
-
-## 5. Stage 2 Results: 3+1+1 User Calibration (`k = 0..3`, 5-Subject Subset)
-
-Evaluated strictly on fixed held-out repetitions **`{4, 5, 6}`** of each test subject (`S1–S5`), averaged across **3 random seeds (`42, 43, 44`)**:
-
-| Calibration Reps (`k`) | Random Forest (`RMS+MAV`) | `TinyMyo` (head-only FT) | LDA (`RMS+MAV`) |
-| :---: | :---: | :---: | :---: |
-| **`0`** (zero test-subject data) | `24.58%` | `17.91%` | `18.43%` |
-| **`1`** | `65.75%` | `44.58%` | `30.59%` |
-| **`2`** | `82.48%` | `57.12%` | `36.08%` |
-| **`3`** | **`91.64%`** | **`65.10%`** | **`43.92%`** |
-
-### Per-Subject Mean Trial Accuracy (`k = 3`, Fixed Reps `{4, 5, 6}`)
-
-| Test Subject | Random Forest (`k=3`) | `TinyMyo` (`k=3`) | LDA (`k=3`) |
-| :---: | :---: | :---: | :---: |
-| **S1** | `96.73%` | `67.98%` | `52.94%` |
-| **S2** | `88.24%` | `54.90%` | `47.06%` |
-| **S3** | `85.62%` | `71.24%` | `43.14%` |
-| **S4** | `94.77%` | `54.90%` | `21.57%` |
-| **S5** | `92.81%` | `76.47%` | `54.90%` |
-
-![Exploratory User Calibration Curve](results/stage2_calibration_3plus1/calibration_curve.png)
-
-**Key Finding:** With only `1–3` calibration repetitions per movement on 12-channel forearm sEMG, a simple **Random Forest on RMS+MAV features** outperformed a head-only fine-tuned Transformer by **`+26.5 pp at k = 3`** (`91.64%` vs. `65.10%`). Every subject improved monotonically with calibration.
-
+ 
+## 7. Calibration and Confidence Figures
+ 
+<p align="center"><img src="results/figures/fig1_loso_benchmark_k0_to_k3.png" width="90%" alt="LOSO benchmark for k = 0 to 3"></p>
+ 
+<p align="center"><img src="results/figures/fig2_40subj_confidence_shift.png" width="65%" alt="Prediction confidence under temperature scaling"><br><sub>Mean top-1 confidence per subject at T = 1.00 and T = 0.35. Confidence is not accuracy.</sub></p>
+ 
 ---
-
-## 6. Stage 3: Single-Trial sEMG Inspector Demo
-
-A lightweight local **Streamlit** app (`app/single_trial_inspector.py`) lets you pick any held-out trial from repetitions `{4, 5, 6}` of `S1–S5` and inspect the filtered 12-channel waveform, canonical movement label (`config/ninapro_db2_e1_labels.py`), leak-free split confirmation, Random Forest (`k=3`) verdict, and top-5 class probabilities.
-
-![Stage 3 Inspector Controls and Verdict](results/stage3_demo/single_trial_inspector_S1_M1_rep4_1.png)
-
-![Stage 3 Inspector 12-Channel Waveform and Top-5 Probabilities](results/stage3_demo/single_trial_inspector_S1_M1_rep4_2.png)
-
----
-
-## 7. Prior Audits & Honest Negative Results
-
-### 7.1 Phase 1 & Phase 2 — Zero-Shot Nested LOSO (`510` Trials, `k = 0`)
-
-- **Phase 1 Random Forest (`RMS+MAV`, LOSO):** `28.63%` mean accuracy (`21.13%` macro-F1; automated manifest reference `29.02%`).
-- **Phase 2a `TinyMyo` (no warmup):** `29.80%` trial accuracy (`[26.00%, 33.91%]` Wilson 95% CI, `26.38%` macro-F1, shuffle control `9.02%` PASSED vs. `5.88%` chance).
-- **Phase 2b `TinyMyo` (5-epoch warmup):** `28.24%` trial accuracy (`[24.50%, 32.29%]`, `23.65%` macro-F1, shuffle control `7.06%` PASSED).
-
-![Confusion Matrix](results/plots/confusion_matrix_audited.png)
-
-### 7.2 What Did *Not* Work (Documented Honestly)
-
-1. **Raw-waveform Masked Autoencoding (MAE) plateaued:** Reconstruction loss stalled quickly (`masked_MSE`: `1.014 → 0.988`), so `full_ft` (`27.45%`) did not beat `scratch` (`28.24%`) and `linear_probe` dropped to `21.76%` (though it recovered small non-zero recall on `M3`, `M5`, `M8`).
-2. **Severe zero-shot class collapse:** With only 3 training subjects per fold, `M2–M5` collapsed to `0%` recall and `M9` absorbed `40.0%` of `M10` and `M11`.
-3. **INT8 CPU Quantization tradeoff:** Dynamic INT8 quantization reduced model size (`0.376 MB → 0.280 MB`) but *increased* CPU latency (`0.886 ms → 1.705 ms`) on this small Transformer.
-4. **M9 Hybrid CNN-Transformer window-level gap:** Adding a 2-layer Transformer Encoder without positional embeddings or trial-level majority voting trailed the calibrated 1D-CNN (`M7`) by `-26.92 pp` (`0.6172` vs. `0.8864` Macro-F1, Wilcoxon $p = 0.0078$).
-5. **OpenSim `Arm26` scope mismatch (archived):** The `Arm26` model only exposes shoulder/elbow coordinates (`r_shoulder_elev`, `r_elbow_flex`), not finger/wrist DOFs. The cosine-ramped `.mot` exports (`M13`, `M14`, `M17`) and `M17 → M12` error study are retained strictly as archived kinematic smoke-test assets in `archive/opensim_arm26/opensim_mot_audited/`.
-
----
-
-## 8. Reproduction Commands
-
-```powershell
-# Phase 4: M6 vs M7 vs M9 Benchmark Comparison Chart & Markdown Table
-python src/05_phase4_eval/compare_m7_m9.py
-
-# Phase 4 (M8): Statistical Validation (Wilcoxon & 95% CIs)
-python src/05_phase4_eval/run_m8_stats.py
-
-# Stage 2: 3+1+1 Calibration Experiment (Colab T4 GPU recommended, ~8–15 min)
-python src/04_tinymyo/eval_calibration_3plus1.py
-
-# Stage 3: Launch Local Single-Trial sEMG Inspector
-streamlit run app/single_trial_inspector.py
-
-# Prior Phase 2 Audits
-python src/04_tinymyo/eval_trial_level_loso.py
-python src/04_tinymyo/analyze_trial_errors.py
-```
-
----
-
-## 9. Research Gap Analysis & Phase 4 Roadmap
-
-**Proposed Title:** *"Cross-Subject Surface Electromyography-Based Hand Movement Recognition: Subject Diversity, Representation Learning, and Few-Shot Calibration"*
-
-### Track A — Active Research Focus
-
-Core questions: **(RQ1)** How does training-subject diversity (`5 → 10 → 20 → 39` subjects) affect subject-independent performance? **(RQ2)** Can deep learning/self-supervised representations beat classical feature engineering? **(RQ3)** How much does `k = 1..3` subject-specific calibration help across all 40 subjects? *(Primary metric locked before experiments: **Macro-F1**.)*
-
-| Milestone / Gap | Focus | Priority | Status |
+ 
+## 8. OpenSim Kinematic RMSE (`S1_trial_1`)
+ 
+| Mapping | Mean RMSE | Wrist deviation | MCP2 flexion |
 | --- | --- | --- | --- |
-| **M1 (`TASK-P4-001`)** | Phase 2 baseline audit, reconcile Phase 1 discrepancy (`28.63%` vs. `29.02%`), freeze configs (`research/configurations/*.yaml`) | Critical | Complete |
-| **M2 (`GAP-001`)** | Expand from 5 subjects to all **40 NinaPro DB2 subjects** (`EXP-001..004` scaling curve) | Critical | Complete |
-| **M3–M4 (`GAP-002`, `GAP-003`)** | Feature ablations (`RMS+MAV`, `Hudgins_TD`) & window ablations (`100–400 ms`) | High | Complete |
-| **M5–M7 (`GAP-004`)** | 40-subject calibration expansion (`M6` zero-shot, `M7` 1D-CNN 2-trial calib, `M9` CNN-Transformer ablation) | Very High | Complete |
-| **M8** | Statistical validation (Wilcoxon signed-rank, 95% CIs) & final research write-up | Critical | Complete |
-
+| Soft (T = 1.00) | **9.48°** | 3.36° | 19.59° |
+| Sharp (T = 0.35) | 9.87° | 9.53° | 18.29° |
+| Hard (top-1) | 12.82° | 14.80° | 22.81° |
+ 
+Sharpening slightly reduces finger-flexion error but increases wrist-deviation error. These values come from a single trial with a constant-pose reference.
+ 
+<p align="center"><img src="results/figures/fig3_rmse_heatmap_soft_sharp_hard.png" width="90%" alt="RMSE heatmap"></p>
+ 
+<details>
+<summary><b>Joint trajectory plots</b></summary>
+ 
+**Soft (T = 1.00)**  
+![Soft mapping RMSE](results/opensim/S1_trial_1_rmse_comparison.png)
+ 
+**Sharp (T = 0.35)**  
+![Sharp mapping RMSE](results/opensim/S1_trial_1_sharp_rmse.png)
+ 
+**Hard (top-1)**  
+![Hard mapping RMSE](results/opensim/S1_trial_1_hard_rmse.png)
+ 
+</details>
+ 
 ---
-
-## 10. Implementation Status
-
-| Component | Status |
-| --- | --- |
-| Dataset inspection, `20–450 Hz` filtering & SHA-256 boundaries | Complete |
-| Phase 1 & Phase 2 Nested LOSO + Shuffle Negative Controls | Complete |
-| Stage 2 `3+1+1` Calibration (`k=0..3`, RF/TinyMyo/LDA, 3 seeds) | Complete |
-| Stage 3 Streamlit Single-Trial Inspector (`app/single_trial_inspector.py`) | Complete |
-| **Phase 4 (`M4`):** Classical feature (`RMS+MAV`, `Hudgins_TD`) & window (`100–400 ms`) ablation | Complete |
-| **Phase 4 (`M6`, `M7`, `M9`):** 40-subject deep learning & Transformer ablation | Complete |
-| **Phase 4 (`M8`):** Statistical significance tests & final research write-up | Complete |
-| Archived OpenSim 4.6 `Arm26` `.mot` smoke-test assets | Archived |
-
+ 
+## 9. Stage 2: User Calibration (`3+1+1`, 5 Subjects)
+ 
+Fixed held-out repetitions `{4, 5, 6}`, averaged over seeds `42, 43, 44`.
+ 
+| Calibration reps | Random Forest (RMS+MAV) | TinyMyo (head-only FT) | LDA (RMS+MAV) |
+| --- | --- | --- | --- |
+| 0 | 24.58% | 17.91% | 18.43% |
+| 1 | 65.75% | 44.58% | 30.59% |
+| 2 | 82.48% | 57.12% | 36.08% |
+| 3 | **91.64%** | 65.10% | 43.92% |
+ 
+At `k = 3`, Random Forest led TinyMyo by 26.54 percentage points.
+ 
+<details>
+<summary><b>Per-subject accuracy at k = 3</b></summary>
+ 
+| Subject | Random Forest | TinyMyo | LDA |
+| --- | --- | --- | --- |
+| S1 | 96.73% | 67.98% | 52.94% |
+| S2 | 88.24% | 54.90% | 47.06% |
+| S3 | 85.62% | 71.24% | 43.14% |
+| S4 | 94.77% | 54.90% | 21.57% |
+| S5 | 92.81% | 76.47% | 54.90% |
+ 
+</details>
+ 
+<p align="center"><img src="results/stage2_calibration_3plus1/calibration_curve.png" width="75%" alt="Calibration curve"></p>
+ 
 ---
-
-## Researcher
-
-**Akash Madhavan**
-
-B.Tech – Artificial Intelligence and Data Science (AI & DS)
-
-Diploma – Computer Engineering
-
-*Research interests: Applied AI/ML, Biomedical Signal Processing, Surface Electromyography (sEMG), Human Movement Recognition, Musculoskeletal Simulation (OpenSim).*
-
-*Disclaimer: This project is strictly for research and educational purposes. It is not a clinically validated system and must not be used for medical diagnosis, treatment decisions, or patient care.*
+ 
+## 10. Stage 3: Single-Trial Inspector
+ 
+A local Streamlit app to inspect any held-out trial from repetitions `{4, 5, 6}` of `S1–S5`: filtered waveform, movement label, split confirmation, Random Forest (`k=3`) verdict and top-5 probabilities.
+ 
+![Inspector controls and verdict](results/stage3_demo/single_trial_inspector_S1_M1_rep4_1.png)
+ 
+![Inspector waveform and probabilities](results/stage3_demo/single_trial_inspector_S1_M1_rep4_2.png)
+ 
+---
+ 
+## 11. Prior Audits and Negative Results
+ 
+- **Zero-shot nested LOSO (510 trials):** Random Forest 28.63% accuracy (21.13% macro-F1; manifest reference 29.02%). TinyMyo reached 29.80% without warmup and 28.24% with 5-epoch warmup.
+- **Masked autoencoding plateaued:** masked MSE stalled (1.014 → 0.988), and `full_ft` (27.45%) did not beat `scratch` (28.24%).
+- **Zero-shot class collapse:** movements `M2–M5` reached 0% recall, and movement `M9` absorbed 40.0% of `M10` and `M11`.
+- **INT8 quantization:** size fell (0.376 → 0.280 MB) but CPU latency rose (0.886 → 1.705 ms).
+- **Hybrid CNN-Transformer:** no significant gain or loss against the calibrated 1D-CNN at window level.
+- **OpenSim `Arm26`:** it exposes only shoulder and elbow coordinates, so it is kept as an archived smoke test.
+ 
+<details>
+<summary><b>Diagnostic figures</b></summary>
+ 
+![Audited confusion matrix](results/plots/confusion_matrix_audited.png)
+ 
+![TinyMyo confusion matrix](results/figures/tinymyo_trial_confusion_matrix.png)
+ 
+![TinyMyo per-class F1](results/figures/tinymyo_trial_per_class_f1.png)
+ 
+![Archived Arm26 preview](results/m10_opensim/m10_arm26_preview.png)
+ 
+</details>
+ 
+---
+ 
+## 12. Repository Structure and Reproduction
+ 
+```text
+├── app/single_trial_inspector.py
+├── archive/opensim_arm26_smoke_test/
+├── config/                  # Movement labels and project spec
+├── data/                    # Processed data and manifests
+├── models/                  # arm26.osim, wrist.osim
+├── notebooks/kaggle/        # myoaudit-1.ipynb
+├── research/                # Configurations, audits, manifests
+├── results/                 # CSVs, figures, reports
+└── src/
+    ├── 01_preprocessing/
+    ├── 02_ml_baseline/
+    ├── 03_audit/  03_baselines/  03_train/
+    ├── 04_eval/   04_tinymyo/
+    ├── 05_opensim/  05_phase4_eval/
+    └── 06_audit/
+```
+ 
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+pip install streamlit
+ 
+python src/05_phase4_eval/run_m8_stats.py
+python src/04_tinymyo/eval_calibration_3plus1.py
+streamlit run app/single_trial_inspector.py
+```
+ 
+---
+ 
+## 13. Researcher and Disclaimer
+ 
+**Akash Madhavan**: B.Tech (Artificial Intelligence and Data Science), Diploma (Computer Engineering)
+ 
+*Research interests: Applied AI/ML, Biomedical Signal Processing, sEMG, Human Movement Recognition, Musculoskeletal Simulation.*
+ 
+*This project is for research and educational purposes only. It is not a clinically validated system and must not be used for diagnosis, treatment decisions or patient care.*
+ 
+Released under the [MIT License](LICENSE).
+ 
