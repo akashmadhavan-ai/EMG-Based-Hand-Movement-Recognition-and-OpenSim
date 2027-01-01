@@ -14,6 +14,7 @@
     h1 { margin:0; font-size:1.5rem; }
     .subtitle { margin:4px 0 0; color:var(--muted); font-size:0.9rem; }
     .links a { color:var(--accent); text-decoration:none; font-size:0.86rem; margin-left:10px; border:1px solid var(--border); padding:6px 11px; border-radius:6px; }
+    .links a:hover { border-color:var(--accent); }
     .grid { display:grid; grid-template-columns:320px 1fr; gap:18px; }
     @media (max-width:840px) { .grid { grid-template-columns:1fr; } }
     .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:18px; margin-bottom:18px; }
@@ -25,7 +26,7 @@
     .joint-list { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
     .chip { font-size:0.78rem; padding:5px 10px; border-radius:999px; border:1px solid var(--border); background:#0f172a; color:var(--muted); cursor:pointer; }
     .chip[aria-pressed="true"] { background:rgba(56,189,248,0.16); border-color:var(--accent); color:var(--text); }
-    .chip.excluded { border-style:dashed; opacity:0.65; }
+    .chip.excluded { border-style:dashed; opacity:0.65; cursor:not-allowed; }
     .toggle-row { display:flex; align-items:center; gap:8px; margin-top:12px; font-size:0.84rem; color:var(--muted); cursor:pointer; }
     .chart-wrap { position:relative; height:300px; }
     .note { margin:10px 0 0; font-size:0.82rem; color:var(--muted); }
@@ -33,6 +34,7 @@
     th, td { padding:7px 9px; border-bottom:1px solid var(--border); text-align:right; }
     th:first-child, td:first-child { text-align:left; }
     th { color:var(--muted); font-weight:600; }
+    tr.mean-row td { font-weight:700; border-top:2px solid var(--border); border-bottom:none; color:var(--text); }
     .badge { font-size:0.7rem; padding:2px 6px; border-radius:4px; background:#334155; color:#e2e8f0; margin-left:6px; }
     .gif-wrap { text-align:center; }
     .gif-wrap img { max-width:100%; border-radius:8px; border:1px solid var(--border); }
@@ -54,7 +56,7 @@
     <div class="grid">
       <div class="card">
         <div class="kpi">
-          <span class="kpi-label">Mean RMSE (excl. constant)</span>
+          <span class="kpi-label">Mean RMSE (excl. pro_sup)</span>
           <span class="kpi-val" id="meanRmse">—</span>
         </div>
 
@@ -69,7 +71,7 @@
         <div class="joint-list" id="jointChips"></div>
 
         <label class="toggle-row"><input type="checkbox" id="showHard" checked /> Overlay Hard (<code>top-1</code>) RMSE</label>
-        <label class="toggle-row"><input type="checkbox" id="showRest" /> Overlay Rest-Pose baseline (0°)</label>
+        <label class="toggle-row"><input type="checkbox" id="showRest" checked /> Overlay Rest-Pose baseline (0°)</label>
 
         <p class="note" id="refNote">
           Loading <code>data/rmse_sweep.json</code>...
@@ -201,11 +203,18 @@
       rmseChart.data.datasets[2].data = showRest.checked ? shown.map(j => DATA.rest_baseline.rmse[j]) : [];
       rmseChart.update();
 
-      tbody.innerHTML = DATA.joints.map(j => {
+      const rowsHtml = DATA.joints.map(j => {
         const excl = DATA.excluded_joints.includes(j);
         const tag = excl ? `<span class="badge">not modelled/constant</span>` : "";
         return `<tr><td>${j}${tag}</td><td>${tEntry.rmse[j].toFixed(2)}°</td><td>${DATA.hard.rmse[j].toFixed(2)}°</td><td>${DATA.rest_baseline.rmse[j].toFixed(2)}°</td></tr>`;
       }).join("");
+
+      const activeCount = DATA.active_joints.length || 1;
+      const scaledMean = (DATA.active_joints.reduce((a, j) => a + tEntry.rmse[j], 0) / activeCount).toFixed(2);
+      const hardMean = (DATA.active_joints.reduce((a, j) => a + DATA.hard.rmse[j], 0) / activeCount).toFixed(2);
+      const restMean = (DATA.active_joints.reduce((a, j) => a + DATA.rest_baseline.rmse[j], 0) / activeCount).toFixed(2);
+
+      tbody.innerHTML = rowsHtml + `<tr class="mean-row"><td>Mean (excl. pro_sup)</td><td>${scaledMean}°</td><td>${hardMean}°</td><td>${restMean}°</td></tr>`;
 
       drawTrajectory();
     }
@@ -214,7 +223,7 @@
       .then(r => r.json())
       .then(json => {
         DATA = json;
-        refNote.innerHTML = `<strong>Reference:</strong> ${json.reference_note} Unmodelled/constant joints excluded from mean RMSE: <code>${json.excluded_joints.join(", ") || "none"}</code>.`;
+        refNote.innerHTML = `<strong>Reference:</strong> ${json.reference_note} Excluded from mean RMSE: <code>${json.excluded_joints.join(", ") || "none"}</code>.`;
         json.joints.forEach(j => {
           const isExcl = json.excluded_joints.includes(j);
           enabled[j] = !isExcl;
@@ -242,6 +251,10 @@
     slider.addEventListener("input", update);
     showHard.addEventListener("change", update);
     showRest.addEventListener("change", update);
+    window.addEventListener("hashchange", () => {
+      readHashTemp();
+      update();
+    });
   </script>
 </body>
 </html>
