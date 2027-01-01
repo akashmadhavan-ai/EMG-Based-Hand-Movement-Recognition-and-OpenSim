@@ -59,13 +59,15 @@ def load_pose_table(map_script: Path, coords: list[str], n_classes: int) -> np.n
 
 
 def main() -> None:
-    p = argparse.ArgumentParser(description="Export sharp (T=0.35) and hard (top-1) .sto trajectories for S1_trial_1.")
+    p = argparse.ArgumentParser(description="Export temperature-scaled and hard (top-1) .sto trajectories for S1_trial_1.")
     p.add_argument("--logits", type=Path, default=Path("results/eval_logits/S1_eval_logits.npz"))
     p.add_argument("--gt-sto", type=Path, default=Path("results/opensim/S1_trial_1_ground_truth.sto"))
     p.add_argument("--map-script", type=Path, default=Path("src/05_opensim/map_emg_to_wrist_hand_sto.py"))
     p.add_argument("--temp", type=float, default=0.35)
     p.add_argument("--trial-id", type=int, default=1)
     p.add_argument("--out-dir", type=Path, default=Path("results/opensim"))
+    p.add_argument("--out", type=Path, default=None, help="Explicit output path for temperature-scaled .sto")
+    p.add_argument("--hard-out", type=Path, default=None, help="Explicit output path for hard (top-1) .sto")
     args = p.parse_args()
 
     data = np.load(args.logits, allow_pickle=True)
@@ -87,7 +89,7 @@ def main() -> None:
 
     pose_mat = load_pose_table(args.map_script, coords, logits_t.shape[1])
 
-    # Sharp (T=0.35) and Hard (top-1)
+    # Temperature-scaled and Hard (top-1)
     p_sharp = softmax(logits_t, temp=args.temp)
     p_hard = np.zeros_like(logits_t)
     p_hard[np.arange(len(logits_t)), np.argmax(logits_t, axis=1)] = 1.0
@@ -102,8 +104,11 @@ def main() -> None:
         ang_hard[:, idx] = np.clip(ang_hard[:, idx], -45.0, 15.0)
 
     args.out_dir.mkdir(parents=True, exist_ok=True)
-    out_sharp = args.out_dir / "S1_trial_1_sharp.sto"
-    out_hard = args.out_dir / "S1_trial_1_hard.sto"
+    out_sharp = args.out if args.out is not None else args.out_dir / "S1_trial_1_sharp.sto"
+    out_hard = args.hard_out if args.hard_out is not None else args.out_dir / "S1_trial_1_hard.sto"
+    out_sharp.parent.mkdir(parents=True, exist_ok=True)
+    out_hard.parent.mkdir(parents=True, exist_ok=True)
+
     write_sto(out_sharp, t, coords, ang_sharp)
     write_sto(out_hard, t, coords, ang_hard)
 
@@ -112,8 +117,8 @@ def main() -> None:
     rmse_sharp = np.sqrt(np.mean((gt_vals - ang_sharp) ** 2, axis=0))
     rmse_hard = np.sqrt(np.mean((gt_vals - ang_hard) ** 2, axis=0))
 
-    print(f"\n=== S1_trial_1 RMSE Comparison ({n} frames | Baseline soft T=1.00 = 9.48 deg) ===")
-    print(f"{'Joint':<14} | {'Sharp (T=' + str(args.temp) + ')':>15} | {'Hard (top-1)':>12}")
+    print(f"\n=== S1_trial_1 RMSE Comparison ({n} frames) ===")
+    print(f"{'Joint':<14} | {'Scaled (T=' + str(args.temp) + ')':>15} | {'Hard (top-1)':>12}")
     print("-" * 48)
     for c, rs, rh in zip(coords, rmse_sharp, rmse_hard):
         print(f"{c:<14} | {rs:>14.2f}° | {rh:>11.2f}°")
