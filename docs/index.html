@@ -1,0 +1,247 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EMG-to-OpenSim RMSE Explorer</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root { --bg:#0f172a; --card:#1e293b; --border:#334155; --text:#f8fafc; --muted:#94a3b8; --accent:#38bdf8; --accent2:#22d3ee; --warn:#f43f5e; --base:#facc15; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--text); line-height:1.5; }
+    .container { max-width:1100px; margin:0 auto; padding:26px 20px 60px; }
+    header { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-end; gap:12px; border-bottom:1px solid var(--border); padding-bottom:16px; margin-bottom:20px; }
+    h1 { margin:0; font-size:1.5rem; }
+    .subtitle { margin:4px 0 0; color:var(--muted); font-size:0.9rem; }
+    .links a { color:var(--accent); text-decoration:none; font-size:0.86rem; margin-left:10px; border:1px solid var(--border); padding:6px 11px; border-radius:6px; }
+    .grid { display:grid; grid-template-columns:320px 1fr; gap:18px; }
+    @media (max-width:840px) { .grid { grid-template-columns:1fr; } }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:18px; margin-bottom:18px; }
+    .kpi { display:flex; justify-content:space-between; align-items:baseline; padding:10px 12px; background:#0f172a; border:1px solid var(--border); border-radius:8px; margin-bottom:12px; }
+    .kpi-label { font-size:0.75rem; color:var(--muted); text-transform:uppercase; letter-spacing:0.04em; }
+    .kpi-val { font-size:1.5rem; font-weight:700; color:var(--accent2); }
+    input[type="range"] { width:100%; accent-color:var(--accent); cursor:pointer; }
+    .range-ticks { display:flex; justify-content:space-between; font-size:0.75rem; color:var(--muted); margin-bottom:14px; }
+    .joint-list { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+    .chip { font-size:0.78rem; padding:5px 10px; border-radius:999px; border:1px solid var(--border); background:#0f172a; color:var(--muted); cursor:pointer; }
+    .chip[aria-pressed="true"] { background:rgba(56,189,248,0.16); border-color:var(--accent); color:var(--text); }
+    .chip.excluded { border-style:dashed; opacity:0.65; }
+    .toggle-row { display:flex; align-items:center; gap:8px; margin-top:12px; font-size:0.84rem; color:var(--muted); cursor:pointer; }
+    .chart-wrap { position:relative; height:300px; }
+    .note { margin:10px 0 0; font-size:0.82rem; color:var(--muted); }
+    table { width:100%; border-collapse:collapse; font-size:0.84rem; margin-top:12px; }
+    th, td { padding:7px 9px; border-bottom:1px solid var(--border); text-align:right; }
+    th:first-child, td:first-child { text-align:left; }
+    th { color:var(--muted); font-weight:600; }
+    .badge { font-size:0.7rem; padding:2px 6px; border-radius:4px; background:#334155; color:#e2e8f0; margin-left:6px; }
+    .gif-wrap { text-align:center; }
+    .gif-wrap img { max-width:100%; border-radius:8px; border:1px solid var(--border); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>EMG-to-OpenSim RMSE Explorer</h1>
+        <p class="subtitle">NinaPro DB2 (E1) · <code id="trialName">S1_trial_1</code> · OpenSim 4.6 (<code>wrist.osim</code>)</p>
+      </div>
+      <div class="links">
+        <a href="https://github.com/akashmadhavan-ai/EMG-Based-Hand-Movement-Recognition-and-OpenSim">GitHub Repo</a>
+        <a href="https://www.kaggle.com/code/akashmadhavan3718/myoaudit-1">Kaggle Notebook</a>
+      </div>
+    </header>
+
+    <div class="grid">
+      <div class="card">
+        <div class="kpi">
+          <span class="kpi-label">Mean RMSE (excl. constant)</span>
+          <span class="kpi-val" id="meanRmse">—</span>
+        </div>
+
+        <label style="display:flex;justify-content:space-between;font-size:0.88rem;font-weight:600;margin-bottom:4px;" for="tempSlider">
+          <span>Measured Temperature (T)</span>
+          <span id="tempVal" style="color:var(--accent);">1.00</span>
+        </label>
+        <input type="range" id="tempSlider" min="0.35" max="1.00" step="0.05" value="1.00" />
+        <div class="range-ticks"><span>0.35 (Sharp)</span><span>0.65</span><span>1.00 (Soft)</span></div>
+
+        <div style="font-size:0.86rem;font-weight:600;">Toggle Joints</div>
+        <div class="joint-list" id="jointChips"></div>
+
+        <label class="toggle-row"><input type="checkbox" id="showHard" checked /> Overlay Hard (<code>top-1</code>) RMSE</label>
+        <label class="toggle-row"><input type="checkbox" id="showRest" /> Overlay Rest-Pose baseline (0°)</label>
+
+        <p class="note" id="refNote">
+          Loading <code>data/rmse_sweep.json</code>...
+        </p>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="chart-wrap"><canvas id="rmseChart"></canvas></div>
+          <p class="note">Click any bar to inspect that joint's <strong>7-second predicted vs. constant ground-truth trajectory</strong> below.</p>
+          <table aria-label="Joint RMSE Summary">
+            <thead>
+              <tr><th>Joint</th><th>Scaled (T)</th><th>Hard (top-1)</th><th>Rest (0°)</th></tr>
+            </thead>
+            <tbody id="summaryBody"></tbody>
+          </table>
+        </div>
+
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <strong id="trajTitle">Joint Trajectory (click a bar above)</strong>
+            <span class="subtitle" id="trajMeta"></span>
+          </div>
+          <div class="chart-wrap" style="height:240px;"><canvas id="trajChart"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card gif-wrap">
+      <h3 style="margin:0 0 10px;font-size:1rem;">OpenSim 4.6 Playback (<code>S1_trial_1</code>)</h3>
+      <img src="assets/S1_trial_1_playback.gif" alt="OpenSim 4.6 Wrist Playback GIF" />
+    </div>
+  </div>
+
+  <script>
+    let DATA = null;
+    let enabled = {};
+    let selectedJoint = null;
+
+    const slider = document.getElementById("tempSlider");
+    const tempVal = document.getElementById("tempVal");
+    const meanEl = document.getElementById("meanRmse");
+    const showHard = document.getElementById("showHard");
+    const showRest = document.getElementById("showRest");
+    const refNote = document.getElementById("refNote");
+    const chipBox = document.getElementById("jointChips");
+    const tbody = document.getElementById("summaryBody");
+
+    const rmseChart = new Chart(document.getElementById("rmseChart"), {
+      type: "bar",
+      data: { labels: [], datasets: [
+        { label: "Scaled (T)", data: [], backgroundColor: "rgba(56,189,248,0.85)", borderColor: "#38bdf8", borderWidth: 1, borderRadius: 4 },
+        { label: "Hard (top-1)", data: [], backgroundColor: "rgba(244,63,94,0.45)", borderColor: "#f43f5e", borderWidth: 1, borderRadius: 4 },
+        { label: "Rest (0°)", data: [], backgroundColor: "rgba(250,204,21,0.35)", borderColor: "#facc15", borderWidth: 1, borderRadius: 4 },
+      ]},
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        onClick: (_, elems) => {
+          if (elems.length) {
+            selectedJoint = rmseChart.data.labels[elems[0].index];
+            drawTrajectory();
+          }
+        },
+        scales: {
+          x: { ticks: { color: "#cbd5e1" }, grid: { color: "rgba(51,65,85,0.35)" } },
+          y: { beginAtZero: true, ticks: { color: "#cbd5e1", callback: v => v + "°" }, grid: { color: "rgba(51,65,85,0.35)" } }
+        },
+        plugins: { legend: { labels: { color: "#e2e8f0" } } }
+      }
+    });
+
+    const trajChart = new Chart(document.getElementById("trajChart"), {
+      type: "line",
+      data: { labels: [], datasets: [
+        { label: "Predicted (T)", data: [], borderColor: "#38bdf8", tension: 0.15, pointRadius: 0, borderWidth: 2 },
+        { label: "Hard (top-1)", data: [], borderColor: "#f43f5e", tension: 0.15, pointRadius: 0, borderWidth: 1.5, borderDash: [4,3] },
+        { label: "Ground Truth (constant)", data: [], borderColor: "#34d399", pointRadius: 0, borderWidth: 2, borderDash: [6,4] },
+      ]},
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        scales: {
+          x: { ticks: { color: "#cbd5e1", maxTicksLimit: 8 }, grid: { color: "rgba(51,65,85,0.3)" }, title: { display: true, text: "Time (s)", color: "#94a3b8" } },
+          y: { ticks: { color: "#cbd5e1", callback: v => v + "°" }, grid: { color: "rgba(51,65,85,0.3)" } }
+        },
+        plugins: { legend: { labels: { color: "#e2e8f0" } } }
+      }
+    });
+
+    function readHashTemp() {
+      const m = location.hash.match(/t-([0-9.]+)/);
+      if (m && DATA && DATA.temperatures[Number(m[1]).toFixed(2)]) {
+        slider.value = Number(m[1]).toFixed(2);
+      }
+    }
+
+    function drawTrajectory() {
+      if (!DATA || !selectedJoint) return;
+      const tKey = Number(slider.value).toFixed(2);
+      const tEntry = DATA.temperatures[tKey];
+      document.getElementById("trajTitle").textContent = `Trajectory: ${selectedJoint}`;
+      document.getElementById("trajMeta").textContent = `T = ${tKey} RMSE: ${tEntry.rmse[selectedJoint].toFixed(2)}°`;
+
+      trajChart.data.labels = DATA.time;
+      trajChart.data.datasets[0].label = `Predicted (T = ${tKey})`;
+      trajChart.data.datasets[0].data = tEntry.traj[selectedJoint];
+      trajChart.data.datasets[1].data = DATA.hard.traj[selectedJoint];
+      trajChart.data.datasets[2].data = DATA.ground_truth[selectedJoint];
+      trajChart.update();
+    }
+
+    function update() {
+      if (!DATA) return;
+      const tKey = Number(slider.value).toFixed(2);
+      tempVal.textContent = tKey;
+      history.replaceState(null, "", `#t-${tKey}`);
+
+      const tEntry = DATA.temperatures[tKey];
+      const shown = DATA.active_joints.filter(j => enabled[j]);
+      const vals = shown.map(j => tEntry.rmse[j]);
+      const mean = vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : 0;
+      meanEl.textContent = vals.length ? mean.toFixed(2) + "°" : "—";
+
+      rmseChart.data.labels = shown;
+      rmseChart.data.datasets[0].label = `Scaled (T = ${tKey})`;
+      rmseChart.data.datasets[0].data = vals;
+      rmseChart.data.datasets[1].hidden = !showHard.checked;
+      rmseChart.data.datasets[1].data = showHard.checked ? shown.map(j => DATA.hard.rmse[j]) : [];
+      rmseChart.data.datasets[2].hidden = !showRest.checked;
+      rmseChart.data.datasets[2].data = showRest.checked ? shown.map(j => DATA.rest_baseline.rmse[j]) : [];
+      rmseChart.update();
+
+      tbody.innerHTML = DATA.joints.map(j => {
+        const excl = DATA.excluded_joints.includes(j);
+        const tag = excl ? `<span class="badge">not modelled/constant</span>` : "";
+        return `<tr><td>${j}${tag}</td><td>${tEntry.rmse[j].toFixed(2)}°</td><td>${DATA.hard.rmse[j].toFixed(2)}°</td><td>${DATA.rest_baseline.rmse[j].toFixed(2)}°</td></tr>`;
+      }).join("");
+
+      drawTrajectory();
+    }
+
+    fetch("data/rmse_sweep.json")
+      .then(r => r.json())
+      .then(json => {
+        DATA = json;
+        refNote.innerHTML = `<strong>Reference:</strong> ${json.reference_note} Unmodelled/constant joints excluded from mean RMSE: <code>${json.excluded_joints.join(", ") || "none"}</code>.`;
+        json.joints.forEach(j => {
+          const isExcl = json.excluded_joints.includes(j);
+          enabled[j] = !isExcl;
+          const btn = document.createElement("button");
+          btn.className = "chip" + (isExcl ? " excluded" : "");
+          btn.setAttribute("aria-pressed", String(!isExcl));
+          btn.textContent = isExcl ? `${j} (const)` : j;
+          btn.disabled = isExcl;
+          btn.onclick = () => {
+            enabled[j] = !enabled[j];
+            btn.setAttribute("aria-pressed", String(enabled[j]));
+            update();
+          };
+          chipBox.appendChild(btn);
+        });
+        selectedJoint = json.active_joints.includes("deviation") ? "deviation" : json.active_joints[0];
+        readHashTemp();
+        update();
+      })
+      .catch(err => {
+        refNote.textContent = "Could not load data/rmse_sweep.json. Run build_rmse_sweep_json.py first.";
+        console.error(err);
+      });
+
+    slider.addEventListener("input", update);
+    showHard.addEventListener("change", update);
+    showRest.addEventListener("change", update);
+  </script>
+</body>
+</html>
