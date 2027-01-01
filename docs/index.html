@@ -21,6 +21,9 @@
     .kpi { display:flex; justify-content:space-between; align-items:baseline; padding:10px 12px; background:#0f172a; border:1px solid var(--border); border-radius:8px; margin-bottom:12px; }
     .kpi-label { font-size:0.75rem; color:var(--muted); text-transform:uppercase; letter-spacing:0.04em; }
     .kpi-val { font-size:1.5rem; font-weight:700; color:var(--accent2); }
+    .select-group { margin-bottom:12px; }
+    .select-group label { display:block; font-size:0.82rem; font-weight:600; margin-bottom:4px; color:var(--text); }
+    .select-group select { width:100%; padding:7px 9px; border-radius:6px; background:#0f172a; color:var(--text); border:1px solid var(--border); font-size:0.85rem; }
     input[type="range"] { width:100%; accent-color:var(--accent); cursor:pointer; }
     .range-ticks { display:flex; justify-content:space-between; font-size:0.75rem; color:var(--muted); margin-bottom:14px; }
     .joint-list { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
@@ -60,6 +63,15 @@
           <span class="kpi-val" id="meanRmse">—</span>
         </div>
 
+        <div class="select-group">
+          <label for="subjectSelect">Subject</label>
+          <select id="subjectSelect"></select>
+        </div>
+        <div class="select-group">
+          <label for="movementSelect">Movement / Trial</label>
+          <select id="movementSelect"></select>
+        </div>
+
         <label style="display:flex;justify-content:space-between;font-size:0.88rem;font-weight:600;margin-bottom:4px;" for="tempSlider">
           <span>Measured Temperature (T)</span>
           <span id="tempVal" style="color:var(--accent);">1.00</span>
@@ -81,7 +93,7 @@
       <div>
         <div class="card">
           <div class="chart-wrap"><canvas id="rmseChart"></canvas></div>
-          <p class="note">Click any bar to inspect that joint's <strong>7-second predicted vs. constant ground-truth trajectory</strong> below.</p>
+          <p class="note">Click any bar to inspect that joint's <strong>predicted vs. ground-truth trajectory</strong> below.</p>
           <table aria-label="Joint RMSE Summary">
             <thead>
               <tr><th>Joint</th><th>Scaled (T)</th><th>Hard (top-1)</th><th>Rest (0°)</th></tr>
@@ -107,10 +119,13 @@
   </div>
 
   <script>
+    let ROOT = null;
     let DATA = null;
     let enabled = {};
     let selectedJoint = null;
 
+    const subjectSelect = document.getElementById("subjectSelect");
+    const movementSelect = document.getElementById("movementSelect");
     const slider = document.getElementById("tempSlider");
     const tempVal = document.getElementById("tempVal");
     const meanEl = document.getElementById("meanRmse");
@@ -148,7 +163,7 @@
       data: { labels: [], datasets: [
         { label: "Predicted (T)", data: [], borderColor: "#38bdf8", tension: 0.15, pointRadius: 0, borderWidth: 2 },
         { label: "Hard (top-1)", data: [], borderColor: "#f43f5e", tension: 0.15, pointRadius: 0, borderWidth: 1.5, borderDash: [4,3] },
-        { label: "Ground Truth (constant)", data: [], borderColor: "#34d399", pointRadius: 0, borderWidth: 2, borderDash: [6,4] },
+        { label: "Ground Truth", data: [], borderColor: "#34d399", pointRadius: 0, borderWidth: 2, borderDash: [6,4] },
       ]},
       options: {
         responsive: true, maintainAspectRatio: false,
@@ -219,29 +234,59 @@
       drawTrajectory();
     }
 
+    function populateMovements(subject) {
+      const movs = Object.keys(ROOT.trials[subject]);
+      movementSelect.innerHTML = movs.map(m => `<option value="${m}">${m}</option>`).join("");
+    }
+
+    function loadTrial(subject, movement) {
+      DATA = ROOT.trials[subject][movement];
+      document.getElementById("trialName").textContent = `${subject} · ${movement}`;
+      refNote.innerHTML = `<strong>Reference:</strong> ${DATA.reference_note}`;
+
+      chipBox.innerHTML = "";
+      enabled = {};
+      DATA.joints.forEach(j => {
+        const isExcl = DATA.excluded_joints.includes(j);
+        enabled[j] = !isExcl;
+        const btn = document.createElement("button");
+        btn.className = "chip" + (isExcl ? " excluded" : "");
+        btn.setAttribute("aria-pressed", String(!isExcl));
+        btn.textContent = isExcl ? `${j} (const)` : j;
+        btn.disabled = isExcl;
+        btn.onclick = () => {
+          enabled[j] = !enabled[j];
+          btn.setAttribute("aria-pressed", String(enabled[j]));
+          update();
+        };
+        chipBox.appendChild(btn);
+      });
+
+      selectedJoint = DATA.active_joints.includes("deviation") ? "deviation" : DATA.active_joints[0];
+      readHashTemp();
+      update();
+    }
+
     fetch("data/rmse_sweep.json")
       .then(r => r.json())
       .then(json => {
-        DATA = json;
-        refNote.innerHTML = `<strong>Reference:</strong> ${json.reference_note} Excluded from mean RMSE: <code>${json.excluded_joints.join(", ") || "none"}</code>.`;
-        json.joints.forEach(j => {
-          const isExcl = json.excluded_joints.includes(j);
-          enabled[j] = !isExcl;
-          const btn = document.createElement("button");
-          btn.className = "chip" + (isExcl ? " excluded" : "");
-          btn.setAttribute("aria-pressed", String(!isExcl));
-          btn.textContent = isExcl ? `${j} (const)` : j;
-          btn.disabled = isExcl;
-          btn.onclick = () => {
-            enabled[j] = !enabled[j];
-            btn.setAttribute("aria-pressed", String(enabled[j]));
-            update();
-          };
-          chipBox.appendChild(btn);
-        });
-        selectedJoint = json.active_joints.includes("deviation") ? "deviation" : json.active_joints[0];
-        readHashTemp();
-        update();
+        // Support both multi-trial { trials: { S1: { ... } } } and legacy single-trial JSON
+        if (json.trials) {
+          ROOT = json;
+        } else {
+          ROOT = { model: json.model, trials: { S1: { [json.trial || "S1_trial_1"]: json } } };
+        }
+
+        const subjects = Object.keys(ROOT.trials);
+        subjectSelect.innerHTML = subjects.map(s => `<option value="${s}">${s}</option>`).join("");
+        populateMovements(subjects[0]);
+        loadTrial(subjects[0], Object.keys(ROOT.trials[subjects[0]])[0]);
+
+        subjectSelect.onchange = () => {
+          populateMovements(subjectSelect.value);
+          loadTrial(subjectSelect.value, movementSelect.value);
+        };
+        movementSelect.onchange = () => loadTrial(subjectSelect.value, movementSelect.value);
       })
       .catch(err => {
         refNote.textContent = "Could not load data/rmse_sweep.json. Run build_rmse_sweep_json.py first.";
