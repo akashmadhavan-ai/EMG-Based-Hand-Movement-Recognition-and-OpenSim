@@ -13,6 +13,7 @@ SWEEP_DIR = pathlib.Path("results/opensim/_sweep_tmp")
 SWEEP_DIR.mkdir(parents=True, exist_ok=True)
 
 TRIALS = [
+    # --- S1 ---
     {
         "subject": "S1",
         "movement": "Thumb up (trial_id 1)",
@@ -34,8 +35,37 @@ TRIALS = [
         "logits": pathlib.Path("results/eval_logits/S1_eval_logits.npz"),
         "gt_sto": pathlib.Path("results/opensim/S1_fist_ground_truth.sto"),
     },
+    # --- S6 ---
+    {
+        "subject": "S6",
+        "movement": "Wrist flexion (rep 3, trial_id 75)",
+        "trial_id": 75,
+        "logits": pathlib.Path("results/eval_logits/S6_eval_logits.npz"),
+        "gt_sto": pathlib.Path("results/opensim/S6_wrist_flexion_ground_truth.sto"),
+    },
+    {
+        "subject": "S6",
+        "movement": "Fist (rep 3, trial_id 33)",
+        "trial_id": 33,
+        "logits": pathlib.Path("results/eval_logits/S6_eval_logits.npz"),
+        "gt_sto": pathlib.Path("results/opensim/S6_fist_ground_truth.sto"),
+    },
+    # --- S11 ---
+    {
+        "subject": "S11",
+        "movement": "Wrist flexion (rep 3, trial_id 75)",
+        "trial_id": 75,
+        "logits": pathlib.Path("results/eval_logits/S11_eval_logits.npz"),
+        "gt_sto": pathlib.Path("results/opensim/S11_wrist_flexion_ground_truth.sto"),
+    },
+    {
+        "subject": "S11",
+        "movement": "Fist (rep 3, trial_id 33)",
+        "trial_id": 33,
+        "logits": pathlib.Path("results/eval_logits/S11_eval_logits.npz"),
+        "gt_sto": pathlib.Path("results/opensim/S11_fist_ground_truth.sto"),
+    },
 ]
-
 
 def read_sto(path: pathlib.Path) -> pd.DataFrame:
     lines = path.read_text(encoding="utf-8").splitlines()
