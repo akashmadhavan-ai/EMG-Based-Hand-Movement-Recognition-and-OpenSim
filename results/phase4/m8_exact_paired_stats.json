@@ -1,0 +1,108 @@
+{
+  "source_csv": "results\\m8_paired_subject_scores.csv",
+  "subjects": [
+    "S1",
+    "S6",
+    "S11",
+    "S16",
+    "S21",
+    "S26",
+    "S31",
+    "S36"
+  ],
+  "comparisons": [
+    {
+      "label": "M7 vs M6 (trial F1)",
+      "col_baseline": "M6_zero_shot_trial_f1",
+      "col_candidate": "M7_2rep_34trial_trial_f1",
+      "n_subjects": 8,
+      "baseline_mean": 0.3259,
+      "baseline_sd": 0.1531,
+      "candidate_mean": 0.8779,
+      "candidate_sd": 0.0612,
+      "mean_diff": 0.552,
+      "sd_diff": 0.184,
+      "ci_95_low": 0.3982,
+      "ci_95_high": 0.7058,
+      "improved_subjects": 8,
+      "wilcoxon_exact": {
+        "statistic": 0.0,
+        "p_value": 0.0078125,
+        "method": "exact",
+        "rank_biserial_r": 1.0
+      },
+      "paired_t_test": {
+        "t_statistic": 8.487,
+        "df": 7,
+        "p_value": 6.238431173101722e-05,
+        "cohens_dz": 3.0006
+      },
+      "shapiro_wilk_diffs": {
+        "W": 0.9887,
+        "p_value": 0.9928
+      }
+    },
+    {
+      "label": "M7 vs M6 (window F1)",
+      "col_baseline": "M6_zero_shot_win_f1",
+      "col_candidate": "M7_2rep_34trial_win_f1",
+      "n_subjects": 8,
+      "baseline_mean": 0.2224,
+      "baseline_sd": 0.0901,
+      "candidate_mean": 0.6412,
+      "candidate_sd": 0.0887,
+      "mean_diff": 0.4189,
+      "sd_diff": 0.117,
+      "ci_95_low": 0.3211,
+      "ci_95_high": 0.5166,
+      "improved_subjects": 8,
+      "wilcoxon_exact": {
+        "statistic": 0.0,
+        "p_value": 0.0078125,
+        "method": "exact",
+        "rank_biserial_r": 1.0
+      },
+      "paired_t_test": {
+        "t_statistic": 10.1288,
+        "df": 7,
+        "p_value": 1.9662207664097146e-05,
+        "cohens_dz": 3.5811
+      },
+      "shapiro_wilk_diffs": {
+        "W": 0.9578,
+        "p_value": 0.7893
+      }
+    },
+    {
+      "label": "M7 vs M9 (window F1)",
+      "col_baseline": "M9_2rep_34trial_win_f1",
+      "col_candidate": "M7_2rep_34trial_win_f1",
+      "n_subjects": 8,
+      "baseline_mean": 0.6171,
+      "baseline_sd": 0.0734,
+      "candidate_mean": 0.6412,
+      "candidate_sd": 0.0887,
+      "mean_diff": 0.0241,
+      "sd_diff": 0.0347,
+      "ci_95_low": -0.0049,
+      "ci_95_high": 0.0531,
+      "improved_subjects": 6,
+      "wilcoxon_exact": {
+        "statistic": 5.0,
+        "p_value": 0.078125,
+        "method": "exact",
+        "rank_biserial_r": 0.7222
+      },
+      "paired_t_test": {
+        "t_statistic": 1.9687,
+        "df": 7,
+        "p_value": 0.08966316376086156,
+        "cohens_dz": 0.696
+      },
+      "shapiro_wilk_diffs": {
+        "W": 0.9056,
+        "p_value": 0.3243
+      }
+    }
+  ]
+}
